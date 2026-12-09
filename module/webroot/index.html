@@ -1,395 +1,255 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
-<script>
-(function () {
-  var VALID = ['comic', 'retro', 'terminal', 'handheld'];
-  function boot(v) {
-    v = (v || '').trim();
-    if (VALID.indexOf(v) !== -1) location.replace(v + '.html');
-  }
-  if (typeof ksu !== 'undefined' && typeof ksu.exec === 'function') {
-    var cb = 'fxBoot_' + Date.now();
-    window[cb] = function (errno, stdout) {
-      delete window[cb];
-      var m = /^WEBUI_THEME=(.*)$/m.exec(stdout || '');
-      boot(m && m[1]);
-    };
-    try {
-      ksu.exec('grep "^WEBUI_THEME=" /data/adb/modules/Frosty/config/user_prefs 2>/dev/null', '{}', cb);
-    } catch (e) { delete window[cb]; }
-  } else {
-    try {
-      var p = JSON.parse(localStorage.getItem('frosty_demo_prefs') || '{}');
-      boot(p.WEBUI_THEME);
-    } catch (e) {}
-  }
-})();
-</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#0C0C0C" id="theme-meta">
+  <meta name="theme-color" content="#0f0f11">
   <title>Frosty</title>
   <link rel="stylesheet" href="/internal/insets.css">
   <link rel="stylesheet" href="style.css">
+  <script src="theme.js"></script>
 </head>
-<body data-fx-skin="stock" unresolved style="overflow:hidden;position:fixed;inset:0;">
-
+<body unresolved>
 <div class="scroll-clip">
 <div id="app" data-fx-scroll>
-
-  <header class="hdr">
-    <div class="hdr-glow" aria-hidden="true"></div>
-    <div class="hdr-brand">
-      <span class="hdr-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M22 11h-4.17l3.24-3.24-1.41-1.42L15 11h-2V9l4.66-4.66-1.42-1.41L13 6.17V2h-2v4.17L7.76 2.93 6.34 4.34 11 9v2H9L4.34 6.34 2.93 7.76 6.17 11H2v2h4.17l-3.24 3.24 1.41 1.42L9 13h2v2l-4.66 4.66 1.42 1.41L11 17.83V22h2v-4.17l3.24 3.24 1.42-1.41L13 15v-2h2l4.66 4.66 1.41-1.42L17.83 13H22z"/></svg></span>
-      <div class="hdr-title-group">
-        <span class="hdr-title">Frosty</span>
-        <span class="hdr-sub" data-i18n="hdr_sub">Battery Optimizer</span>
+  <header class="appbar">
+    <div class="appbar-in">
+      <div class="brand">
+        <button type="button" class="brand-ico" id="brand-btn" aria-label="Frosty"><svg width="24" height="24" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M22 11h-4.17l3.24-3.24-1.41-1.42L15 11h-2V9l4.66-4.66-1.42-1.41L13 6.17V2h-2v4.17L7.76 2.93 6.34 4.34 11 9v2H9L4.34 6.34 2.93 7.76 6.17 11H2v2h4.17l-3.24 3.24 1.41 1.42L9 13h2v2l-4.66 4.66 1.42 1.41L11 17.83V22h2v-4.17l3.24 3.24 1.42-1.41L13 15v-2h2l4.66 4.66 1.41-1.42L17.83 13H22z"/></svg></button>
+        <div class="brand-txt"><span class="brand-name">Frosty</span><span class="brand-sub" data-i18n="hdr_sub">Battery Optimizer</span></div>
       </div>
-    </div>
-    <div class="hdr-right">
-      <button id="theme-toggle" class="hdr-icon-btn ripple" aria-label="Toggle theme" data-i18n-aria="a11y_theme_toggle">
-        <svg class="icon-dark" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-        <svg class="icon-light" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-      </button>
-      <div class="hdr-menu" id="hdr-menu-wrap">
-        <button class="hdr-icon-btn ripple" id="hdr-dots-btn" aria-label="Menu" data-i18n-aria="a11y_menu" aria-haspopup="true" aria-expanded="false">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+      <div class="appbar-actions">
+        <button type="button" id="theme-toggle" class="icon-btn" aria-label="Toggle theme" data-i18n-aria="a11y_theme_toggle">
+          <span class="ico-sun"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg></span><span class="ico-moon"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
         </button>
-        <div class="hdr-dropdown" id="hdr-dropdown">
-          <button class="hdr-opt ripple" data-fx-modal-open="lang">
-            <span class="hdr-opt-ico hdr-opt-ico--lang">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.92 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2 0 .68.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.987 7.987 0 0 1 5.08 16zm2.95-8H5.08a7.987 7.987 0 0 1 4.33-3.56A15.65 15.65 0 0 0 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2 0-.68.07-1.35.16-2h4.68c.09.65.16 1.32.16 2 0 .68-.07 1.34-.16 2zm.25 5.56a15.65 15.65 0 0 0 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2 0-.68-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z"/></svg>
-              <span class="hdr-opt-ico-zh">&#x6587;</span>
-            </span>
-            <span data-i18n="menu_lang">Language</span>
-          </button>
-          <button class="hdr-opt ripple" data-fx-modal-open="themes">
-            <span class="hdr-opt-ico">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" fill-rule="evenodd" aria-hidden="true">
-                <path d="M12 3a9 9 0 0 0 0 18c1.2 0 2-.8 2-1.8 0-.5-.2-.9-.5-1.2-.3-.4-.5-.8-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8zM6.35 10.5a1.15 1.15 0 1 0 2.3 0 1.15 1.15 0 1 0-2.3 0zM10.85 7.5a1.15 1.15 0 1 0 2.3 0 1.15 1.15 0 1 0-2.3 0zM15.35 10.5a1.15 1.15 0 1 0 2.3 0 1.15 1.15 0 1 0-2.3 0zM6.85 15.5a1.15 1.15 0 1 0 2.3 0 1.15 1.15 0 1 0-2.3 0z"/>
-              </svg>
-            </span>
-            <span data-i18n="menu_themes">Themes</span>
-          </button>
-          <button class="hdr-opt ripple" data-fx-modal-open="io">
-            <span class="hdr-opt-ico"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zm2 16H5V5h11.17L19 7.83V19zm-7-7a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm-5-5h8v4H7V7z"/></svg></span>
-            <span data-i18n="menu_io">Import / Export</span>
-          </button>
-          <button class="hdr-opt ripple" data-fx-modal-open="bugreport">
-            <span class="hdr-opt-ico"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="13.5" rx="5" ry="6.5"/><ellipse cx="12" cy="5.5" rx="2.2" ry="2"/><path d="M10 3.5 8.5 1.5M14 3.5 15.5 1.5"/><path d="M12 7v13"/><path d="M7.5 9 3.5 7M7 13H2.5M7.5 17l-4 2"/><path d="M16.5 9 20.5 7M17 13h4.5M16.5 17l4 2"/></svg></span>
-            <span data-i18n="menu_bugreport">Bug Report</span>
-          </button>
-          <button class="hdr-opt ripple" data-fx-modal-open="about">
-            <span class="hdr-opt-ico"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg></span>
-            <span data-i18n="menu_about">About</span>
-          </button>
+        <div class="menu" id="hdr-menu-wrap">
+          <button type="button" class="icon-btn" id="hdr-dots-btn" aria-label="Menu" data-i18n-aria="a11y_menu" aria-haspopup="true" aria-expanded="false"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
+          <div class="menu-list lg" id="hdr-dropdown" data-lg="24">
+            <button type="button" class="menu-item" data-fx-modal-open="appearance"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.49 2 2 6.49 2 12s4.49 10 10 10c1.38 0 2.5-1.12 2.5-2.5 0-.61-.23-1.2-.64-1.67-.08-.1-.13-.21-.13-.33 0-.28.22-.5.5-.5H16c3.31 0 6-2.69 6-6 0-4.96-4.49-9-10-9zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 8 6.5 8 8 8.67 8 9.5 7.33 11 6.5 11zm3-4C8.67 7 8 6.33 8 5.5S8.67 4 9.5 4s1.5.67 1.5 1.5S10.33 7 9.5 7zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 4 14.5 4s1.5.67 1.5 1.5S15.33 7 14.5 7zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 8 17.5 8s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg><span data-i18n="menu_appearance">Appearance</span></button>
+            <button type="button" class="menu-item" data-fx-modal-open="lang"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.92 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2 0 .68.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.987 7.987 0 0 1 5.08 16zm2.95-8H5.08a7.987 7.987 0 0 1 4.33-3.56A15.65 15.65 0 0 0 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2 0-.68.07-1.35.16-2h4.68c.09.65.16 1.32.16 2 0 .68-.07 1.34-.16 2zm.25 5.56a15.65 15.65 0 0 0 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2 0-.68-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z"/></svg><span data-i18n="menu_lang">Language</span></button>
+            <button type="button" class="menu-item" data-fx-modal-open="io"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-4-4zm2 16H5V5h11.17L19 7.83V19zm-7-7a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm-5-5h8v4H7V7z"/></svg><span data-i18n="menu_io">Import / Export</span></button>
+            <button type="button" class="menu-item" data-fx-modal-open="bugreport"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="13.5" rx="5" ry="6.5"/><ellipse cx="12" cy="5.5" rx="2.2" ry="2"/><path d="M10 3.5 8.5 1.5M14 3.5 15.5 1.5"/><path d="M12 7v13"/><path d="M7.5 9 3.5 7M7 13H2.5M7.5 17l-4 2"/><path d="M16.5 9 20.5 7M17 13h4.5M16.5 17l4 2"/></svg><span data-i18n="menu_bugreport">Bug Report</span></button>
+            <button type="button" class="menu-item" data-fx-modal-open="about"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg><span data-i18n="menu_about">About</span></button>
+          </div>
         </div>
       </div>
     </div>
   </header>
 
-  <div class="view" data-fx-view="home" data-fx-initial>
+  <main class="page">
+    <div class="view" data-fx-view="home">
+      <section class="hero">
+        <button type="button" class="ring" data-fx-ring aria-label="Active features">
+          <svg viewBox="0 0 120 120"><circle class="ring-track" cx="60" cy="60" r="52" fill="none" stroke-width="10"/><circle class="ring-fill" cx="60" cy="60" r="52" fill="none" stroke-width="10" stroke-linecap="round" transform="rotate(-90 60 60)"/></svg>
+          <div class="ring-center"><span class="ring-num" data-fx-kpi>0</span></div>
+        </button>
+        <div class="hero-txt">
+          <h2 class="hero-title" data-fx-hero-count></h2>
+          <p class="hero-line" data-fx-hero-preset></p>
+          <div class="chip-row"><button type="button" class="chip" data-fx-hero-state data-fx-action="reapply"></button></div>
+        </div>
+      </section>
 
-    <div class="kpi-ring-wrap" id="kpi-ring-wrap">
-      <svg class="kpi-svg" viewBox="0 0 200 200" aria-hidden="true">
-        <defs>
-          <linearGradient id="ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#00C6FF"/>
-            <stop offset="100%" stop-color="#0062FF"/>
-          </linearGradient>
-        </defs>
-        <circle cx="100" cy="100" r="85" fill="none" stroke="var(--surface-3)" stroke-width="8"/>
-        <circle class="kpi-fill" id="kpi-fill" cx="100" cy="100" r="85" fill="none"
-          stroke="url(#ring-grad)" stroke-width="8" stroke-linecap="round"
-          stroke-dasharray="534.07" stroke-dashoffset="534.07"
-          transform="rotate(-90 100 100)"/>
-      </svg>
-      <div class="kpi-center">
-        <span class="kpi-num" data-fx-kpi>0</span>
-        <span class="kpi-sub" data-i18n="kpi_sub">active</span>
+      <div class="preset-card">
+        <button type="button" class="fx-sel" data-fx-choice data-fx-presetsel aria-haspopup="listbox" aria-expanded="false">
+          <span class="fx-sel-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3z"/><path d="M9 12l2 2 4-4"/></svg></span>
+          <span class="fx-sel-stack"><span class="fx-sel-name" data-i18n="sec_presets">Presets</span><span class="fx-sel-val"></span></span>
+          <span class="fx-sel-chev"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
+        </button>
       </div>
+      <p class="preset-note" data-i18n="preset_note">Presets only change the settings they list. App Doze, Battery Saver, Screen Off and the other GMS categories stay as you set them.</p>
+
+      <h2 class="sec-title" data-i18n="sec_overview">Overview</h2>
+      <button type="button" class="nav-card" data-fx-nav="tweaks">
+      <span class="nav-ico"><svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg></span>
+      <span class="nav-info"><span class="nav-name" data-i18n="sec_tweaks">System Tweaks</span><span class="nav-count" data-fx-count="tweaks">0</span><span class="chip-row" data-fx-pills="tweaks"></span></span>
+      <span class="nav-ratio" data-fx-ratio="tweaks">0</span>
+      <span class="nav-chev"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>
+    </button>
+      <button type="button" class="nav-card" data-fx-nav="doze">
+      <span class="nav-ico"><svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg></span>
+      <span class="nav-info"><span class="nav-name" data-i18n="sec_doze">Doze</span><span class="nav-count" data-fx-count="doze">0</span><span class="chip-row" data-fx-pills="doze"></span></span>
+      <span class="nav-ratio" data-fx-ratio="doze">0</span>
+      <span class="nav-chev"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>
+    </button>
+      <button type="button" class="nav-card" data-fx-nav="gms">
+      <span class="nav-ico"><svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18.55 7.41A8 8 0 1 0 20 12h-6.5"/></svg></span>
+      <span class="nav-info"><span class="nav-name" data-i18n="sec_gms">GMS Categories</span><span class="nav-count" data-fx-count="gms">0</span><span class="chip-row" data-fx-pills="gms"></span></span>
+      <span class="nav-ratio" data-fx-ratio="gms">0</span>
+      <span class="nav-chev"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>
+    </button>
     </div>
-    <div class="actions">
-      <button class="act-btn freeze ripple" data-fx-action="freeze">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg>
-        <span data-i18n="btn_freeze">Enable All</span>
-      </button>
-      <button class="act-btn stock ripple" data-fx-action="stock">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-        <span data-i18n="btn_revert">Revert All</span>
-      </button>
-      <button class="act-btn reapply ripple" data-fx-action="reapply">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-        <span data-i18n="btn_reapply">Force Reapply Settings</span>
-      </button>
+
+    <div class="view" data-fx-view="tweaks">
+      <section class="card">
+        <div class="card-head"><h2 class="card-title" data-i18n="sec_tweaks">System Tweaks</h2></div>
+        <div class="row" data-fx-toggle="kernel_tweaks">
+        <div class="row-info"><span class="row-name" data-i18n="tgl_kernel">Kernel Tweaks</span><span class="row-desc" data-i18n="tgl_kernel_desc">Speeds up task switching, reduces CPU wakeups</span></div>
+        <span data-fx-switch></span>
+      </div>
+        <div class="row" data-fx-toggle="system_props">
+        <div class="row-info"><span class="row-name" data-i18n="tgl_sysprops">System Props</span><span class="row-desc" data-i18n="tgl_sysprops_desc">Disables debug logging, saves battery and RAM</span><span class="reboot-tag" data-i18n="reboot_req">&#x26A0; Reboot required</span></div>
+        <span data-fx-switch></span>
+      </div>
+        <div class="row" data-fx-toggle="ram_optimizer">
+        <div class="row-info"><span class="row-name" data-i18n="tgl_ram_optimizer">RAM Optimizer</span><span class="row-desc" data-i18n="tgl_ram_optimizer_desc">Limits cached and empty background processes, tunes zram swap behavior for more free RAM</span></div>
+        <span data-fx-switch></span>
+      </div>
+        <div class="extras" data-fx-extra="ram_optimizer"><button type="button" class="fx-sel" data-fx-choice data-fx-levelsel="ram_optimizer_level" aria-haspopup="listbox" aria-expanded="false"><span class="fx-sel-name" data-i18n="sel_level">Level</span><span class="fx-sel-val"></span><span class="fx-sel-chev"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button></div>
+        <div class="pad"><button type="button" class="btn-row" data-fx-modal-open="ramclean"><span class="lead"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor" fill-opacity="0.18" stroke="currentColor"/><path d="M12 6V3m4 3V4M8 6V4m10 8h3m-3 4h2M18 8h2M12 18v3M8 18v2m8-2v2M6 12H3M6 8H4m2 8H4"/></svg></span><span class="label" data-i18n="ram_cleaner_btn">RAM Cleaner</span><span class="chev"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button></div>
+        <div class="divider"></div>
+        <div class="row" data-fx-toggle="multitask_enabled">
+        <div class="row-info"><span class="row-name" data-i18n="multitask_title">Multitasking Profile</span><span class="row-desc" data-i18n="multitask_desc">How aggressively background apps get closed to free RAM. Performance keeps more ready to resume instantly. Power Saving closes more of them sooner.</span></div>
+        <span data-fx-switch></span>
+      </div>
+        <div class="extras" data-fx-extra="multitask_enabled"><button type="button" class="fx-sel" data-fx-choice data-fx-levelsel="multitask_profile" aria-haspopup="listbox" aria-expanded="false"><span class="fx-sel-name" data-i18n="sel_profile">Profile</span><span class="fx-sel-val"></span><span class="fx-sel-chev"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button></div>
+        <div class="divider"></div>
+        <div class="row" data-fx-toggle="blur_disable">
+        <div class="row-info"><span class="row-name" data-i18n="tgl_blur">Disable Blur</span><span class="row-desc" data-i18n="tgl_blur_desc">Reduces GPU load, smoother on weaker devices</span></div>
+        <span data-fx-switch></span>
+      </div>
+        <div class="row" data-fx-toggle="log_killing">
+        <div class="row-info"><span class="row-name" data-i18n="tgl_logs">Kill Logs</span><span class="row-desc" data-i18n="tgl_logs_desc">Stops background loggers, frees RAM</span><span class="reboot-tag" data-i18n="reboot_req">&#x26A0; Reboot required</span></div>
+        <span data-fx-switch></span>
+      </div>
+        <div class="row" data-fx-toggle="kill_tracking">
+        <div class="row-info"><span class="row-name" data-i18n="tgl_tracking">Kill Google Tracking</span><span class="row-desc" data-i18n="tgl_tracking_desc">Disables GMS analytics, Clearcut telemetry, Phenotype polling and ad tracking at the app layer</span></div>
+        <span data-fx-switch></span>
+      </div>
+      </section>
     </div>
-    <div class="status-list">
-      <div class="status-card ripple" data-fx-nav="tweaks">
-        <div class="status-left">
-          <div class="status-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg></div>
-          <div class="status-info">
-            <span class="status-name" data-i18n="sec_tweaks">System Tweaks</span>
-            <span class="status-count" data-fx-count="tweaks">0 of 7 active</span>
-            <div class="status-pills" data-fx-pills="tweaks"></div>
+
+    <div class="view" data-fx-view="doze">
+      <section class="card">
+        <div class="card-head"><h2 class="card-title" data-i18n="sec_doze">Doze</h2></div>
+        <div class="row" data-fx-toggle="custom_app_doze">
+        <div class="row-info"><span class="row-name" data-i18n="tgl_cad">App Doze</span><span class="row-desc" data-i18n="tgl_cad_desc">Removes selected apps from Android's Doze power-save exemption list. GMS can be selected here too.</span><span class="reboot-tag" data-i18n="reboot_req">&#x26A0; Reboot required</span></div>
+        <span data-fx-switch></span>
+      </div>
+        <div class="extras" data-fx-extra="custom_app_doze"><button type="button" class="btn-row" data-fx-picker-open="cad"><span class="lead"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M4 5h16v3H4zM4 10.5h16v3H4zM4 16h16v3H4z"/></svg></span><span class="label" data-i18n="cad_btn" data-i18n-trim>Manage Apps</span><span class="count" data-fx-picker-count="cad">0</span><span class="chev"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button></div>
+        <div class="divider"></div>
+        <div class="row" data-fx-toggle="deep_doze">
+        <div class="row-info"><span class="row-name" data-i18n="tgl_deep_doze">Deep Doze</span><span class="row-desc" data-i18n="tgl_deep_doze_desc">Restricts background activity for all apps</span></div>
+        <span data-fx-switch></span>
+      </div>
+        <div class="extras" data-fx-extra="deep_doze"><button type="button" class="fx-sel" data-fx-choice data-fx-levelsel="deep_doze_level" aria-haspopup="listbox" aria-expanded="false"><span class="fx-sel-name" data-i18n="sel_level">Level</span><span class="fx-sel-val"></span><span class="fx-sel-chev"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button><div class="row" data-fx-toggle="deep_doze_always">
+        <div class="row-info"><span class="row-name" data-i18n="tgl_deep_doze_always">Always Doze (not only in lockscreen)</span><span class="row-desc" data-i18n="tgl_deep_doze_always_desc">Keeps Doze forced even after unlocking, not just while the screen is locked</span></div>
+        <span data-fx-switch></span>
+      </div><button type="button" class="btn-row" data-fx-picker-open="wl"><span class="lead"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M4 5h16v3H4zM4 10.5h16v3H4zM4 16h16v3H4z"/></svg></span><span class="label" data-i18n="wl_btn" data-i18n-trim>Manage Apps</span><span class="count" data-fx-picker-count="wl">0</span><span class="chev"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button></div>
+        <div class="divider"></div>
+        <div class="row" data-fx-toggle="battery_saver">
+        <div class="row-info"><span class="row-name" data-i18n="tgl_bss">Battery Saver Tuner</span><span class="row-desc" data-i18n="tgl_bss_desc">Tune Android's built-in battery saver behavior</span></div>
+        <span data-fx-switch></span>
+      </div>
+        <div class="extras" data-fx-extra="battery_saver"><button type="button" class="btn-row" data-fx-modal-open="bss"><span class="lead"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.4 7.4 0 0 0 .1-1 7.4 7.4 0 0 0-.1-1l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.6 7.6 0 0 0-1.7-1L14.3 2a.5.5 0 0 0-.5-.4h-4a.5.5 0 0 0-.5.4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.5 11a7.4 7.4 0 0 0-.1 1 7.4 7.4 0 0 0 .1 1l-2.1 1.6a.5.5 0 0 0-.1.6l2 3.5a.5.5 0 0 0 .6.2l2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6a.5.5 0 0 0 .5.4h4a.5.5 0 0 0 .5-.4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1a.5.5 0 0 0 .6-.2l2-3.5a.5.5 0 0 0-.1-.6L19.4 13zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></span><span class="label" data-i18n="bss_configure">Configure Options</span><span class="chev"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button></div>
+        <div class="divider"></div>
+        <div class="row" data-fx-toggle="screen_off_opt">
+        <div class="row-info"><span class="row-name" data-i18n="tgl_soo">Screen Off Optimization</span><span class="row-desc" data-i18n="tgl_soo_desc">Disables selected connections and optionally cleans RAM after a screen-off delay. Restores on unlock.</span></div>
+        <span data-fx-switch></span>
+      </div>
+        <div class="extras" data-fx-extra="screen_off_opt"><button type="button" class="btn-row" data-fx-modal-open="soo"><span class="lead"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.4 7.4 0 0 0 .1-1 7.4 7.4 0 0 0-.1-1l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.6 7.6 0 0 0-1.7-1L14.3 2a.5.5 0 0 0-.5-.4h-4a.5.5 0 0 0-.5.4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.5 11a7.4 7.4 0 0 0-.1 1 7.4 7.4 0 0 0 .1 1l-2.1 1.6a.5.5 0 0 0-.1.6l2 3.5a.5.5 0 0 0 .6.2l2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6a.5.5 0 0 0 .5.4h4a.5.5 0 0 0 .5-.4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1a.5.5 0 0 0 .6-.2l2-3.5a.5.5 0 0 0-.1-.6L19.4 13zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></span><span class="label" data-i18n="soo_configure">Configure Options</span><span class="chev"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button></div>
+      </section>
+    </div>
+
+    <div class="view" data-fx-view="gms">
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title" data-i18n="sec_gms">GMS Categories</h2>
+          <div class="bulk">
+            <button type="button" class="btn btn-text" data-fx-cat-bulk="on" data-i18n="cat_bulk_enable">Enable all</button>
+            <button type="button" class="btn btn-text" data-fx-cat-bulk="off" data-i18n="cat_bulk_disable">Disable all</button>
           </div>
         </div>
-        <div class="status-right">
-          <span class="status-ratio" data-fx-ratio="tweaks">0/7</span>
-          <div class="status-chevron"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
-        </div>
+      <div class="row" data-fx-cat="telemetry">
+        <span class="cat-ico"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M5 21V10h3v11H5zm5.5 0V3h3v18h-3zM16 21V14h3v7h-3z"/></svg></span>
+        <div class="row-info"><span class="cat-name" data-i18n="cat_telemetry">Telemetry</span><span class="cat-tag safe" data-i18n="cat_telemetry_tag">Safe &#xB7; Ads, analytics</span></div>
+        <span data-fx-switch></span>
       </div>
-      <div class="status-card ripple" data-fx-nav="doze">
-        <div class="status-left">
-          <div class="status-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg></div>
-          <div class="status-info">
-            <span class="status-name" data-i18n="sec_doze">Doze</span>
-            <span class="status-count" data-fx-count="doze">0 of 4 active</span>
-            <div class="status-pills" data-fx-pills="doze"></div>
-          </div>
-        </div>
-        <div class="status-right">
-          <span class="status-ratio" data-fx-ratio="doze">0/4</span>
-          <div class="status-chevron"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
-        </div>
+      <div class="row" data-fx-cat="background">
+        <span class="cat-ico"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 6V2L7 7l5 5V8a4 4 0 1 1-4 4H6a6 6 0 1 0 6-6z"/></svg></span>
+        <div class="row-info"><span class="cat-name" data-i18n="cat_background">Background</span><span class="cat-tag safe" data-i18n="cat_background_tag">Safe &#xB7; Updates, MDM</span></div>
+        <span data-fx-switch></span>
       </div>
-      <div class="status-card ripple" data-fx-nav="gms">
-        <div class="status-left">
-          <div class="status-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M22 11h-4.17l3.24-3.24-1.41-1.42L15 11h-2V9l4.66-4.66-1.42-1.41L13 6.17V2h-2v4.17L7.76 2.93 6.34 4.34 11 9v2H9L4.34 6.34 2.93 7.76 6.17 11H2v2h4.17l-3.24 3.24 1.41 1.42L9 13h2v2l-4.66 4.66 1.42 1.41L11 17.83V22h2v-4.17l3.24 3.24 1.42-1.41L13 15v-2h2l4.66 4.66 1.41-1.42L17.83 13H22z"/></svg></div>
-          <div class="status-info">
-            <span class="status-name" data-i18n="sec_gms">GMS Categories</span>
-            <span class="status-count" data-fx-count="gms">0 of 8 active</span>
-            <div class="status-pills" data-fx-pills="gms"></div>
-          </div>
-        </div>
-        <div class="status-right">
-          <span class="status-ratio" data-fx-ratio="gms">0/8</span>
-          <div class="status-chevron"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
-        </div>
+      <div class="row" data-fx-cat="location">
+        <span class="cat-ico"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></span>
+        <div class="row-info"><span class="cat-name" data-i18n="cat_location">Location</span><span class="cat-tag warn" data-i18n="cat_location_tag">Breaks Maps, GPS</span></div>
+        <span data-fx-switch></span>
       </div>
+      <div class="row" data-fx-cat="connectivity">
+        <span class="cat-ico"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0-16C7.5 4 3.6 5.9 1 9l2 2.4C5.1 8.6 8.3 7 12 7s6.9 1.6 9 4.4L23 9c-2.6-3.1-6.5-5-11-5zm0 6c-2.8 0-5.2 1.2-7 3l2 2.4c1.2-1.4 3-2.4 5-2.4s3.8 1 5 2.4l2-2.4c-1.8-1.8-4.2-3-7-3z"/></svg></span>
+        <div class="row-info"><span class="cat-name" data-i18n="cat_connectivity">Connectivity</span><span class="cat-tag warn" data-i18n="cat_connectivity_tag">Breaks Cast, Quick Share</span></div>
+        <span data-fx-switch></span>
+      </div>
+      <div class="row" data-fx-cat="cloud">
+        <span class="cat-ico"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M19 18H6a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 16.2 8.02 4.5 4.5 0 0 1 19 18z"/></svg></span>
+        <div class="row-info"><span class="cat-name" data-i18n="cat_cloud">Cloud</span><span class="cat-tag warn" data-i18n="cat_cloud_tag">Breaks Sign-in, Autofill</span></div>
+        <span data-fx-switch></span>
+      </div>
+      <div class="row" data-fx-cat="payments">
+        <span class="cat-ico"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4H4V6h16v2zm0 3v5H4v-5h16z"/></svg></span>
+        <div class="row-info"><span class="cat-name" data-i18n="cat_payments">Payments</span><span class="cat-tag warn" data-i18n="cat_payments_tag">Breaks Google Pay</span></div>
+        <span data-fx-switch></span>
+      </div>
+      <div class="row" data-fx-cat="wearables">
+        <span class="cat-ico"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><rect x="9" y="1" width="6" height="3.5" rx="0.8"/><rect x="9" y="19.5" width="6" height="3.5" rx="0.8"/><path d="M12 4.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zm0 2a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z"/><rect x="11.3" y="7" width="1.4" height="5.5" rx="0.7"/><rect x="12" y="11.3" width="3.5" height="1.4" rx="0.7"/></svg></span>
+        <div class="row-info"><span class="cat-name" data-i18n="cat_wearables">Wearables</span><span class="cat-tag warn" data-i18n="cat_wearables_tag">Breaks Wear OS, Fit</span></div>
+        <span data-fx-switch></span>
+      </div>
+      <div class="row" data-fx-cat="games">
+        <span class="cat-ico"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M17 6H7a5 5 0 0 0-5 5v1a5 5 0 0 0 5 5c1 0 1.6-.4 2.2-1l1-1h3.6l1 1c.6.6 1.2 1 2.2 1a5 5 0 0 0 5-5v-1a5 5 0 0 0-5-5zM9 12H7.5V13.5H6V12H4.5v-1.5H6V9h1.5v1.5H9V12zm5.5 1.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm2-3a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg></span>
+        <div class="row-info"><span class="cat-name" data-i18n="cat_games">Games</span><span class="cat-tag warn" data-i18n="cat_games_tag">Breaks Play Games</span></div>
+        <span data-fx-switch></span>
+      </div>
+        <div class="divider"></div>
+        <div class="row" data-fx-toggle="gms_isolator">
+        <div class="row-info"><span class="row-name" data-i18n="tgl_gms_isolator">GMS Isolator</span><span class="row-desc fx-lines" data-i18n="tgl_gms_isolator_desc">Restricts Google apps only (Play Services, Play Store, Android Auto and other Google helpers). Other apps are never touched. Turn it off to restore everything.
+Minimum: Google helper apps are kept quiet all the time. Push and Play Store keep working.
+Moderate: also lets Google apps sleep in the background while the phone is locked. Restored when you unlock.
+Maximum: also cuts Google's network while locked, so push waits until you unlock. Restored when you unlock.</span></div>
+        <span data-fx-switch></span>
+      </div>
+        <div class="extras" data-fx-extra="gms_isolator"><button type="button" class="fx-sel" data-fx-choice data-fx-levelsel="gms_isolator_level" aria-haspopup="listbox" aria-expanded="false"><span class="fx-sel-name" data-i18n="sel_level">Level</span><span class="fx-sel-val"></span><span class="fx-sel-chev"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button><button type="button" class="btn-row" data-fx-picker-open="gmsiso"><span class="lead"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M4 5h16v3H4zM4 10.5h16v3H4zM4 16h16v3H4z"/></svg></span><span class="label" data-i18n="gmsiso_btn" data-i18n-trim>Manage Google Apps</span><span class="count" data-fx-picker-count="gmsiso">0</span><span class="chev"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button></div>
+      </section>
     </div>
-  </div>
 
-  <div class="view" data-fx-view="tweaks">
-    <section class="card">
-      <h2 class="card-title" data-i18n="sec_tweaks">System Tweaks</h2>
-      <div class="tgl-row ripple" data-fx-toggle="kernel_tweaks">
-        <div class="tgl-info"><span class="tgl-name" data-i18n="tgl_kernel">Kernel Tweaks</span><span class="tgl-desc" data-i18n="tgl_kernel_desc">Speeds up task switching, reduces CPU wakeups</span></div>
-        <span data-fx-switch></span>
-      </div>
-      <div class="tgl-row ripple" data-fx-toggle="system_props">
-        <div class="tgl-info"><span class="tgl-name" data-i18n="tgl_sysprops">System Props</span><span class="tgl-desc" data-i18n="tgl_sysprops_desc">Disables debug logging, saves battery and RAM</span><span class="reboot-tag" data-i18n="reboot_req">&#x26A0; Reboot required</span></div>
-        <span data-fx-switch></span>
-      </div>
-      <div class="tgl-row ripple" data-fx-toggle="ram_optimizer">
-        <div class="tgl-info"><span class="tgl-name" data-i18n="tgl_ram_optimizer">RAM Optimizer</span><span class="tgl-desc" data-i18n="tgl_ram_optimizer_desc">Limits cached and empty background processes, tunes zram swap behavior for more free RAM</span></div>
-        <span data-fx-switch></span>
-      </div>
-      <div class="ram-opt-extras dd-extras" data-fx-extra="ram_optimizer">
-        <div class="level-row" data-fx-levelgroup="ram_optimizer_level">
-          <button class="lvl-btn ripple" data-fx-level="moderate"><span class="lvl-ico"><svg viewBox="-0.5 0 32 32" width="16" height="15" fill="currentColor"><path d="M30.000,32.000 L23.000,32.000 C22.447,32.000 22.000,31.552 22.000,31.000 L22.000,1.000 C22.000,0.448 22.447,-0.000 23.000,-0.000 L30.000,-0.000 C30.553,-0.000 31.000,0.448 31.000,1.000 L31.000,31.000 C31.000,31.552 30.553,32.000 30.000,32.000 ZM29.000,2.000 L24.000,2.000 L24.000,30.000 L29.000,30.000 L29.000,2.000 ZM19.000,32.000 L12.000,32.000 C11.448,32.000 11.000,31.552 11.000,31.000 L11.000,17.000 C11.000,16.448 11.448,16.000 12.000,16.000 L19.000,16.000 C19.553,16.000 20.000,16.448 20.000,17.000 L20.000,31.000 C20.000,31.552 19.553,32.000 19.000,32.000 ZM18.000,18.000 L13.000,18.000 L13.000,30.000 L18.000,30.000 L18.000,18.000 ZM8.000,32.000 L1.000,32.000 C0.448,32.000 0.000,31.552 0.000,31.000 L0.000,11.000 C0.000,10.448 0.448,10.000 1.000,10.000 L8.000,10.000 C8.552,10.000 9.000,10.448 9.000,11.000 L9.000,31.000 C9.000,31.552 8.552,32.000 8.000,32.000 ZM7.000,12.000 L2.000,12.000 L2.000,30.000 L7.000,30.000 L7.000,12.000 Z"/></svg></span><span class="lvl-name" data-i18n="lvl_moderate">Moderate</span></button>
-          <button class="lvl-btn ripple" data-fx-level="maximum"><span class="lvl-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 13h2l3-7 3 11 3-8 2 4h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="lvl-name" data-i18n="lvl_maximum">Maximum</span></button>
+    <div class="view" data-fx-view="log">
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title" data-i18n="sec_log">Activity Log</h2>
+          <div class="log-actions">
+            <button type="button" class="icon-btn" data-fx-log-copy aria-label="Copy log" data-i18n-aria="log_copy_btn"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4C2.9 1 2 1.9 2 3v14h2V3h12V1zm3 4H8C6.9 5 6 5.9 6 7v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg></button>
+            <button type="button" class="icon-btn" data-fx-log-clear aria-label="Clear log" data-i18n-aria="log_clear_btn"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
+          </div>
         </div>
-      </div>
-    <div class="bss-extras always-on">
-          <button class="bss-cfg-btn ripple" data-fx-modal-open="ramclean"><span><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor" fill-opacity="0.18" stroke="currentColor"/><path d="M12 6V3m4 3V4M8 6V4m10 8h3m-3 4h2M18 8h2M12 18v3M8 18v2m8-2v2M6 12H3M6 8H4m2 8H4"/></svg></span><span data-i18n="ram_cleaner_btn">RAM Cleaner</span></button>
-        </div>
-      <div class="divider"></div>
-      <div class="tgl-row ripple" data-fx-toggle="multitask_enabled">
-        <div class="tgl-info"><span class="tgl-name" data-i18n="multitask_title">Multitasking Profile</span><span class="tgl-desc" data-i18n="multitask_desc">How aggressively background apps get closed to free RAM. Performance keeps more ready to resume instantly. Power Saving closes more of them sooner.</span></div>
-        <span data-fx-switch></span>
-      </div>
-      <div class="dd-extras" data-fx-extra="multitask_enabled">
-        <div class="level-row" data-fx-levelgroup="multitask_profile">
-          <button class="lvl-btn ripple" data-fx-level="performance"><span class="lvl-name" data-i18n="lvl_performance">Performance</span></button>
-          <button class="lvl-btn ripple" data-fx-level="balanced"><span class="lvl-name" data-i18n="lvl_balanced">Balanced</span></button>
-          <button class="lvl-btn ripple" data-fx-level="powersaving"><span class="lvl-name" data-i18n="lvl_powersaving">Power Saving</span></button>
-        </div>
-      </div>
-      <div class="divider"></div>
-      <div class="tgl-row ripple" data-fx-toggle="blur_disable">
-        <div class="tgl-info"><span class="tgl-name" data-i18n="tgl_blur">Disable Blur</span><span class="tgl-desc" data-i18n="tgl_blur_desc">Reduces GPU load, smoother on weaker devices</span></div>
-        <span data-fx-switch></span>
-      </div>
-      <div class="tgl-row ripple" data-fx-toggle="log_killing">
-        <div class="tgl-info"><span class="tgl-name" data-i18n="tgl_logs">Kill Logs</span><span class="tgl-desc" data-i18n="tgl_logs_desc">Stops background loggers, frees RAM</span><span class="reboot-tag" data-i18n="reboot_req">&#x26A0; Reboot required</span></div>
-        <span data-fx-switch></span>
-      </div>
-      <div class="tgl-row ripple" data-fx-toggle="kill_tracking">
-        <div class="tgl-info"><span class="tgl-name" data-i18n="tgl_tracking">Kill Google Tracking</span><span class="tgl-desc" data-i18n="tgl_tracking_desc">Disables GMS analytics, Clearcut telemetry, Phenotype polling and ad tracking at the app layer</span></div>
-        <span data-fx-switch></span>
-      </div>
-    </section>
-  </div>
-
-  <div class="view" data-fx-view="doze">
-    <section class="card">
-      <h2 class="card-title" data-i18n="sec_doze">Doze</h2>
-      <div class="tgl-row ripple" data-fx-toggle="custom_app_doze">
-        <div class="tgl-info"><span class="tgl-name" data-i18n="tgl_cad">App Doze</span><span class="tgl-desc" data-i18n="tgl_cad_desc">Removes selected apps from Android's Doze power-save exemption list. GMS can be selected here too.</span><span class="reboot-tag" data-i18n="reboot_req">&#x26A0; Reboot required</span></div>
-        <span data-fx-switch></span>
-      </div>
-      <div class="cad-extras" data-fx-extra="custom_app_doze">
-        <button class="wl-btn ripple" data-fx-picker-open="cad"><span data-i18n="cad_btn">&#x25B6; Manage Apps</span><span class="wl-count" data-fx-picker-count="cad">0</span></button>
-      </div>
-      <div class="divider"></div>
-      <div class="tgl-row ripple" data-fx-toggle="deep_doze">
-        <div class="tgl-info"><span class="tgl-name" data-i18n="tgl_deep_doze">Deep Doze</span><span class="tgl-desc" data-i18n="tgl_deep_doze_desc">Restricts background activity for all apps</span></div>
-        <span data-fx-switch></span>
-      </div>
-      <div class="dd-extras" data-fx-extra="deep_doze">
-        <div class="level-row" data-fx-levelgroup="deep_doze_level">
-          <button class="lvl-btn ripple" data-fx-level="minimum"><span class="lvl-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M17,8C8,10,5.9,16.17,3.82,21.34L5.71,22l1-2.3A4.49,4.49,0,0,0,8,20C19,20,22,3,22,3,21,5,14,5.25,9,6.25S2,11.5,2,13.5a6.22,6.22,0,0,0,1.75,3.75C7,8,17,8,17,8Z"/></svg></span><span class="lvl-name" data-i18n="lvl_minimum">Minimum</span></button>
-          <button class="lvl-btn ripple" data-fx-level="moderate"><span class="lvl-ico"><svg viewBox="0 0 512 512" width="18" height="18" fill="currentColor"><path d="m500.609 322.275-57.428-162.834c.135.008.279.025.406.025 39.538.677 49.422-20.58 54.566-27.94 7.118-10.171-7.91-20.343-15.816-13.558-7.906 6.775-29.264 21.011-70.386 2.024-37.077-17.117-102.081-46.894-140.031-52.593v-39c0-8.799-7.127-15.921-15.918-15.921-8.795 0-15.922 7.122-15.922 15.921v39c-37.95 5.699-102.953 35.476-140.031 52.593-41.121 18.987-62.48 4.751-70.386-2.024-7.906-6.784-22.935 3.388-15.816 13.558 5.145 7.36 15.028 28.617 54.566 27.94.132 0 .276-.017.402-.025L11.391 322.275H0c11.497 38.025 46.804 65.736 88.595 65.736 41.786 0 77.093-27.711 88.59-65.736h-11.386l-60.355-171.134c37.183-11.467 89.569-31.056 134.636-34.072v24.23h-8.507v267.748H218.37v23.858h-24.874c-23.354 0-22.663 32.969-22.663 32.969-19.233 0-28.85 15.101-28.85 33.648h228.033c0-18.546-9.616-33.648-28.845-33.648 0 0 .686-32.969-22.668-32.969h-24.874v-23.858h-13.203V141.3h-8.507v-24.23c45.072 3.015 97.457 22.604 134.64 34.072l-60.358 171.134h-11.387c11.496 38.025 46.804 65.736 88.59 65.736 41.79 0 77.098-27.711 88.594-65.736zm-359.366 0H35.948L88.595 173zm229.515 0L423.41 173l52.643 149.275z"/></svg></span><span class="lvl-name" data-i18n="lvl_moderate">Moderate</span></button>
-          <button class="lvl-btn ripple" data-fx-level="maximum"><span class="lvl-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg></span><span class="lvl-name" data-i18n="lvl_maximum">Maximum</span></button>
-        </div>
-        <div class="tgl-row ripple" data-fx-toggle="deep_doze_always">
-          <div class="tgl-info"><span class="tgl-name" data-i18n="tgl_deep_doze_always">Always Doze (not only in lockscreen)</span><span class="tgl-desc" data-i18n="tgl_deep_doze_always_desc">Keeps Doze forced even after unlocking, not just while the screen is locked</span></div>
-          <span data-fx-switch></span>
-        </div>
-        <button class="wl-btn ripple" data-fx-picker-open="wl"><span data-i18n="wl_btn">&#x25B6; Manage Apps</span><span class="wl-count" data-fx-picker-count="wl">0</span></button>
-      </div>
-      <div class="divider"></div>
-      <div class="tgl-row ripple" data-fx-toggle="battery_saver">
-        <div class="tgl-info"><span class="tgl-name" data-i18n="tgl_bss">Battery Saver Tuner</span><span class="tgl-desc" data-i18n="tgl_bss_desc">Tune Android's built-in battery saver behavior</span></div>
-        <span data-fx-switch></span>
-      </div>
-      <div class="bss-extras" data-fx-extra="battery_saver">
-        <button class="bss-cfg-btn ripple" data-fx-modal-open="bss"><span><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M19.4 13a7.4 7.4 0 0 0 .1-1 7.4 7.4 0 0 0-.1-1l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.6 7.6 0 0 0-1.7-1L14.3 2a.5.5 0 0 0-.5-.4h-4a.5.5 0 0 0-.5.4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.5 11a7.4 7.4 0 0 0-.1 1 7.4 7.4 0 0 0 .1 1l-2.1 1.6a.5.5 0 0 0-.1.6l2 3.5a.5.5 0 0 0 .6.2l2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6a.5.5 0 0 0 .5.4h4a.5.5 0 0 0 .5-.4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1a.5.5 0 0 0 .6-.2l2-3.5a.5.5 0 0 0-.1-.6L19.4 13zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></span><span data-i18n="bss_configure">Configure Options</span></button>
-      </div>
-      <div class="divider"></div>
-      <div class="tgl-row ripple" data-fx-toggle="screen_off_opt">
-        <div class="tgl-info"><span class="tgl-name" data-i18n="tgl_soo">Screen Off Optimization</span><span class="tgl-desc" data-i18n="tgl_soo_desc">Disables selected connections and optionally cleans RAM after a screen-off delay. Restores on unlock.</span></div>
-        <span data-fx-switch></span>
-      </div>
-      <div class="bss-extras" data-fx-extra="screen_off_opt">
-        <button class="bss-cfg-btn ripple" data-fx-modal-open="soo"><span><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M19.4 13a7.4 7.4 0 0 0 .1-1 7.4 7.4 0 0 0-.1-1l2.1-1.6a.5.5 0 0 0 .1-.6l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.6 7.6 0 0 0-1.7-1L14.3 2a.5.5 0 0 0-.5-.4h-4a.5.5 0 0 0-.5.4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.6L4.5 11a7.4 7.4 0 0 0-.1 1 7.4 7.4 0 0 0 .1 1l-2.1 1.6a.5.5 0 0 0-.1.6l2 3.5a.5.5 0 0 0 .6.2l2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6a.5.5 0 0 0 .5.4h4a.5.5 0 0 0 .5-.4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1a.5.5 0 0 0 .6-.2l2-3.5a.5.5 0 0 0-.1-.6L19.4 13zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></span><span data-i18n="soo_configure">Configure Options</span></button>
-      </div>
-    </section>
-  </div>
-
-  <div class="view" data-fx-view="gms">
-    <section class="card">
-      <div class="card-title-row">
-        <h2 class="card-title" data-i18n="sec_gms">GMS Categories</h2>
-        <div class="cat-bulk-actions">
-          <button class="cat-bulk-btn cat-bulk-on ripple" data-fx-cat-bulk="on" type="button"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" aria-hidden="true"><path d="M4 12.5L9.5 18L20 6" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="cat_bulk_enable">Enable all</span></button>
-          <button class="cat-bulk-btn cat-bulk-off ripple" data-fx-cat-bulk="off" type="button"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" aria-hidden="true"><path d="M4 12.5L9.5 18L20 6" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="cat_bulk_disable">Disable all</span></button>
-        </div>
-      </div>
-      <div class="cat-row ripple" data-fx-cat="telemetry"><div class="cat-left"><div class="cat-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M5 21V10h3v11H5zm5.5 0V3h3v18h-3zM16 21V14h3v7h-3z"/></svg></div><div class="cat-info"><span class="cat-name" data-i18n="cat_telemetry">Telemetry</span><span class="cat-tag safe" data-i18n="cat_telemetry_tag">Safe &#xB7; Ads, analytics</span></div></div><span data-fx-switch></span></div>
-      <div class="cat-row ripple" data-fx-cat="background"><div class="cat-left"><div class="cat-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 6V2L7 7l5 5V8a4 4 0 1 1-4 4H6a6 6 0 1 0 6-6z"/></svg></div><div class="cat-info"><span class="cat-name" data-i18n="cat_background">Background</span><span class="cat-tag safe" data-i18n="cat_background_tag">Safe &#xB7; Updates, MDM</span></div></div><span data-fx-switch></span></div>
-      <div class="cat-row ripple" data-fx-cat="location"><div class="cat-left"><div class="cat-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></div><div class="cat-info"><span class="cat-name" data-i18n="cat_location">Location</span><span class="cat-tag warn" data-i18n="cat_location_tag">Breaks Maps, GPS</span></div></div><span data-fx-switch></span></div>
-      <div class="cat-row ripple" data-fx-cat="connectivity"><div class="cat-left"><div class="cat-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0-16C7.5 4 3.6 5.9 1 9l2 2.4C5.1 8.6 8.3 7 12 7s6.9 1.6 9 4.4L23 9c-2.6-3.1-6.5-5-11-5zm0 6c-2.8 0-5.2 1.2-7 3l2 2.4c1.2-1.4 3-2.4 5-2.4s3.8 1 5 2.4l2-2.4c-1.8-1.8-4.2-3-7-3z"/></svg></div><div class="cat-info"><span class="cat-name" data-i18n="cat_connectivity">Connectivity</span><span class="cat-tag warn" data-i18n="cat_connectivity_tag">Breaks Cast, Quick Share</span></div></div><span data-fx-switch></span></div>
-      <div class="cat-row ripple" data-fx-cat="cloud"><div class="cat-left"><div class="cat-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19 18H6a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 16.2 8.02 4.5 4.5 0 0 1 19 18z"/></svg></div><div class="cat-info"><span class="cat-name" data-i18n="cat_cloud">Cloud</span><span class="cat-tag warn" data-i18n="cat_cloud_tag">Breaks Sign-in, Autofill</span></div></div><span data-fx-switch></span></div>
-      <div class="cat-row ripple" data-fx-cat="payments"><div class="cat-left"><div class="cat-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4H4V6h16v2zm0 3v5H4v-5h16z"/></svg></div><div class="cat-info"><span class="cat-name" data-i18n="cat_payments">Payments</span><span class="cat-tag warn" data-i18n="cat_payments_tag">Breaks Google Pay</span></div></div><span data-fx-switch></span></div>
-      <div class="cat-row ripple" data-fx-cat="wearables"><div class="cat-left"><div class="cat-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" fill-rule="evenodd"><rect x="9" y="1" width="6" height="3.5" rx="0.8"/><rect x="9" y="19.5" width="6" height="3.5" rx="0.8"/><path d="M12 4.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zm0 2a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z"/><rect x="11.3" y="7" width="1.4" height="5.5" rx="0.7"/><rect x="12" y="11.3" width="3.5" height="1.4" rx="0.7"/></svg></div><div class="cat-info"><span class="cat-name" data-i18n="cat_wearables">Wearables</span><span class="cat-tag warn" data-i18n="cat_wearables_tag">Breaks Wear OS, Fit</span></div></div><span data-fx-switch></span></div>
-      <div class="cat-row ripple" data-fx-cat="games"><div class="cat-left"><div class="cat-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M17 6H7a5 5 0 0 0-5 5v1a5 5 0 0 0 5 5c1 0 1.6-.4 2.2-1l1-1h3.6l1 1c.6.6 1.2 1 2.2 1a5 5 0 0 0 5-5v-1a5 5 0 0 0-5-5zM9 12H7.5V13.5H6V12H4.5v-1.5H6V9h1.5v1.5H9V12zm5.5 1.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm2-3a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg></div><div class="cat-info"><span class="cat-name" data-i18n="cat_games">Games</span><span class="cat-tag warn" data-i18n="cat_games_tag">Breaks Play Games</span></div></div><span data-fx-switch></span></div>
-    </section>
-  </div>
-
-  <div class="view" data-fx-view="log">
-    <section class="card">
-      <div class="card-title-row">
-        <h2 class="card-title" data-i18n="sec_log">Activity Log</h2>
-        <div style="display:flex;gap:6px">
-          <button class="log-action-btn ripple" data-fx-log-copy aria-label="Copy" data-i18n-aria="log_copy_btn"><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M16 1H4C2.9 1 2 1.9 2 3v14h2V3h12V1zm3 4H8C6.9 5 6 5.9 6 7v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg></button>
-          <button class="log-action-btn ripple" data-fx-log-clear aria-label="Clear" data-i18n-aria="log_clear_btn"><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
-        </div>
-      </div>
-      <div class="log-wrap">
         <div class="log-box" data-fx-log></div>
-      </div>
-    </section>
-  </div>
+      </section>
+    </div>
+  </main>
+</div>
+</div>
 
-</div><!-- /#app -->
-</div><!-- /.scroll-clip -->
-
-<nav class="float-nav">
-  <button class="nav-tab" data-fx-nav="home">
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
-    <span data-i18n="nav_home">Home</span>
-  </button>
-  <button class="nav-tab" data-fx-nav="tweaks">
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>
-    <span data-i18n="nav_tweaks">Tweaks</span>
-  </button>
-  <button class="nav-tab" data-fx-nav="doze">
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg>
-    <span data-i18n="nav_doze">Doze</span>
-  </button>
-  <button class="nav-tab" data-fx-nav="gms">
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M22 11h-4.17l3.24-3.24-1.41-1.42L15 11h-2V9l4.66-4.66-1.42-1.41L13 6.17V2h-2v4.17L7.76 2.93 6.34 4.34 11 9v2H9L4.34 6.34 2.93 7.76 6.17 11H2v2h4.17l-3.24 3.24 1.41 1.42L9 13h2v2l-4.66 4.66 1.42 1.41L11 17.83V22h2v-4.17l3.24 3.24 1.42-1.41L13 15v-2h2l4.66 4.66 1.41-1.42L17.83 13H22z"/></svg>
-    <span data-i18n="nav_gms">GMS</span>
-  </button>
-  <button class="nav-tab" data-fx-nav="log">
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
-    <span data-i18n="nav_log">Log</span>
-  </button>
+<nav class="bottom-nav lg" data-lg="30" aria-label="Sections">
+  <button type="button" class="nav-tab" data-fx-nav="home"><span class="nav-pill"><svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></span><span class="nav-lbl" data-i18n="nav_home">Home</span></button>
+  <button type="button" class="nav-tab" data-fx-nav="tweaks"><span class="nav-pill"><svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg></span><span class="nav-lbl" data-i18n="nav_tweaks">Tweaks</span></button>
+  <button type="button" class="nav-tab" data-fx-nav="doze"><span class="nav-pill"><svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg></span><span class="nav-lbl" data-i18n="nav_doze">Doze</span></button>
+  <button type="button" class="nav-tab" data-fx-nav="gms"><span class="nav-pill"><svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18.55 7.41A8 8 0 1 0 20 12h-6.5"/></svg></span><span class="nav-lbl" data-i18n="nav_gms">GMS</span></button>
+  <button type="button" class="nav-tab" data-fx-nav="log"><span class="nav-pill"><svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg></span><span class="nav-lbl" data-i18n="nav_log">Log</span></button>
 </nav>
 
 <script src="engine.js"></script>
 <script>
 (function () {
-  function applyDark(dark) {
-    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-    var meta = document.getElementById('theme-meta');
-    if (meta) meta.setAttribute('content', dark ? '#0D0F11' : '#F4F6F8');
-  }
-  var saved = null;
-  try { saved = localStorage.getItem('frosty-theme'); } catch (e) {}
-  applyDark(saved !== 'light');
   document.getElementById('theme-toggle').addEventListener('click', function () {
-    var isDark = document.documentElement.getAttribute('data-theme') !== 'light';
-    applyDark(!isDark);
-    try { localStorage.setItem('frosty-theme', !isDark ? 'dark' : 'light'); } catch (e) {}
+    var T = window.FrostyTheme;
+    if (T) T.set('mode', T.get().theme === 'dark' ? 'light' : 'dark');
   });
-
-  FX.registerSkin('stock', {});
-
-  var dotsBtn = document.getElementById('hdr-dots-btn');
-  var dropdown = document.getElementById('hdr-dropdown');
-  if (dotsBtn && dropdown) {
-    var setMenu = function (open) {
-      dropdown.classList.toggle('open', open);
-      dotsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    };
-    dotsBtn.addEventListener('click', function (e) {
-      e.stopPropagation();
-      setMenu(!dropdown.classList.contains('open'));
-    });
-    document.addEventListener('click', function (e) {
-      if (dropdown.contains(e.target)) return;
-      setMenu(false);
-    });
-    document.addEventListener('scroll', function (e) {
-      if (dropdown.contains(e.target)) return;
-      setMenu(false);
-    }, true);
-  }
-
-  var kpiFill = document.getElementById('kpi-fill');
-  var CIRC = 534.07, KPI_TOTAL = FX.counts().max;
-  function drawKpiRing() {
-    if (!kpiFill) return;
-    var total = FX.counts().total;
-    kpiFill.style.strokeDashoffset = (CIRC * (1 - total / KPI_TOTAL)).toFixed(2);
-  }
-  FX.on('render', drawKpiRing);
-  drawKpiRing();
-
-  var kpiWrap = document.getElementById('kpi-ring-wrap');
-  function drawHasActive() {
-    var c = FX.counts();
-    if (kpiWrap) kpiWrap.classList.toggle('has-active', c.total > 0);
-    ['tweaks', 'doze', 'gms'].forEach(function (g) {
-      var card = document.querySelector('.status-card[data-fx-nav="' + g + '"]');
-      if (card) card.classList.toggle('has-active', (c[g] || 0) > 0);
-    });
-  }
-  FX.on('render', drawHasActive);
-  drawHasActive();
+  var dots = document.getElementById('hdr-dots-btn'), menu = document.getElementById('hdr-dropdown');
+  function setMenu(open) { menu.classList.toggle('open', open); dots.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+  dots.addEventListener('click', function (e) { e.stopPropagation(); setMenu(!menu.classList.contains('open')); });
+  menu.addEventListener('click', function () { setMenu(false); });
+  document.addEventListener('click', function (e) { if (!menu.contains(e.target)) setMenu(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
+  document.addEventListener('scroll', function (e) { if (!menu.contains(e.target)) setMenu(false); }, true);
 })();
 </script>
 </body>

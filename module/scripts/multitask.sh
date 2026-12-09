@@ -15,6 +15,10 @@ _revert_multitask_keys() {
   return 0
 }
 
+_set_memory_factor() {
+  cmd activity memory-factor set "$1" >/dev/null 2>&1 || cmd activity memory-factor set "$2" >/dev/null 2>&1
+}
+
 apply_multitasking() {
   local _tier="$1" _mult
   command -v device_config >/dev/null 2>&1 || { echo '{"status":"error","message":"device_config needs Android 10+"}'; return 1; }
@@ -51,12 +55,20 @@ apply_multitasking() {
   done < "$_tmp"
   rm -f "$_tmp"
 
+  local _mf=0
   case "$_tier" in
-    performance) cmd activity memory-factor set 0 2>/dev/null || cmd activity memory-factor set NORMAL 2>/dev/null ;;
-    balanced)    cmd activity memory-factor set 1 2>/dev/null || cmd activity memory-factor set MODERATE 2>/dev/null ;;
-    powersaving) cmd activity memory-factor set 2 2>/dev/null || cmd activity memory-factor set LOW 2>/dev/null ;;
+    performance) _set_memory_factor 0 NORMAL   && _mf=1 ;;
+    balanced)    _set_memory_factor 1 MODERATE && _mf=1 ;;
+    powersaving) _set_memory_factor 2 LOW      && _mf=1 ;;
   esac
 
+  if [ "$_count" -eq 0 ] && [ "$_mf" -eq 0 ]; then
+    [ -s "$MT_KEYFILE" ] || rm -f "$MT_KEYFILE"
+    log_mt "[FAIL] Multitasking profile: $_tier, nothing could be applied"
+    echo '{"status":"error","message":"nothing could be applied on this Android version"}'
+    return 1
+  fi
+  [ "$_mf" -eq 0 ] && log_mt "[WARN] memory-factor not supported on this Android, only process limits applied"
   log_mt "[OK] Multitasking profile: $_tier ($_count keys)"
   echo "{\"status\":\"ok\",\"applied\":$_count}"
 }

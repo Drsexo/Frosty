@@ -193,8 +193,18 @@ _supports_restricted_bucket() {
   [ -n "$_sdk" ] && [ "$_sdk" -ge 30 ] 2>/dev/null
 }
 
+_tighten_bucket() {
+  local _cur _target
+  _cur=$(_bucket_num "${3:-$(am get-standby-bucket "$1" 2>/dev/null | tail -1 | tr -d '[:space:]')}")
+  _target=$(_bucket_num "$2")
+  if [ -n "$_cur" ] && [ -n "$_target" ] && [ "$_cur" -ge "$_target" ]; then
+    _KEPT=$((${_KEPT:-0} + 1))
+    return 0
+  fi
+  am set-standby-bucket "$1" "$2" 2>/dev/null
+}
 _restrict_pkg() {
-  local pkg="$1"
+  local pkg="$1" _curb="$2"
   case "$pkg" in
     android|com.android.systemui|com.android.phone|com.android.settings|com.android.shell)
       return 0 ;;
@@ -204,17 +214,17 @@ _restrict_pkg() {
   case "$DEEP_DOZE_LEVEL" in
     maximum)
       if [ "$_has_restricted" = "1" ]; then
-        am set-standby-bucket "$pkg" restricted 2>/dev/null
+        _tighten_bucket "$pkg" restricted "$_curb"
       else
-        am set-standby-bucket "$pkg" rare 2>/dev/null
+        _tighten_bucket "$pkg" rare "$_curb"
       fi
       appops set "$pkg" WAKE_LOCK deny 2>/dev/null
       ;;
     minimum)
-      am set-standby-bucket "$pkg" frequent 2>/dev/null
+      _tighten_bucket "$pkg" frequent "$_curb"
       ;;
     *)
-      am set-standby-bucket "$pkg" rare 2>/dev/null
+      _tighten_bucket "$pkg" rare "$_curb"
       ;;
   esac
 }
@@ -262,22 +272,24 @@ _restore_pkg() {
   if [ -n "$owl" ] && [ "$(_op_mode "$pkg" WAKE_LOCK)" = "deny" ]; then
     case "$owl" in
       allow|ignore|deny|foreground|errored) appops set "$pkg" WAKE_LOCK "$owl" 2>/dev/null ;;
-      *) appops set "$pkg" WAKE_LOCK default 2>/dev/null ;;
+      *) appops set "$pkg" WAKE_LOCK default >/dev/null 2>&1 ;;
     esac
   fi
 }
 
 _clean_pkg() {
-  local pkg="$1" mode bucket changed=1
-  mode=$(_op_mode "$pkg" WAKE_LOCK)
-  case "$mode" in
-    default|allow) ;;
-    *)
-      appops set "$pkg" WAKE_LOCK default 2>/dev/null
-      log_deep "[OK] $pkg: WAKE_LOCK was $mode, reset to default"
-      changed=0
-      ;;
-  esac
+  local pkg="$1" op mode bucket changed=1
+  for op in RUN_ANY_IN_BACKGROUND WAKE_LOCK; do
+    mode=$(_op_mode "$pkg" "$op")
+    case "$mode" in
+      default|allow) ;;
+      *)
+        appops set "$pkg" "$op" default 2>/dev/null
+        log_deep "[OK] $pkg: $op was $mode, reset to default"
+        changed=0
+        ;;
+    esac
+  done
   bucket=$(_bucket_num "$(am get-standby-bucket "$pkg" 2>/dev/null | tail -1 | tr -d '[:space:]')")
   case "$bucket" in
     45|50)
@@ -311,6 +323,7 @@ restrict_apps() {
   local level="$1"
   log_deep "Restricting apps ($level)..."
   local count=0 skip=0
+  _KEPT=0
   local _has_restricted=1
   _supports_restricted_bucket || _has_restricted=0
   if [ "$level" = "maximum" ] && [ "$_has_restricted" = "0" ]; then
@@ -335,7 +348,7 @@ restrict_apps() {
 
     local _owl=""
     [ "$DEEP_DOZE_LEVEL" = "maximum" ] && _owl=$(_op_mode "$pkg" WAKE_LOCK)
-    _restrict_pkg "$pkg"
+    _restrict_pkg "$pkg" "$cur"
     _record_restricted "$pkg" "$cur"
     _record_applied "$pkg" "$_abucket" "$_owl"
     count=$((count + 1))
@@ -345,6 +358,7 @@ restrict_apps() {
     minimum) log_deep "[OK] Restricted $count apps to frequent bucket (skipped $skip active/recent)" ;;
     *)       log_deep "[OK] Restricted $count apps to rare bucket (skipped $skip active/recent)" ;;
   esac
+  [ "$_KEPT" -gt 0 ] && log_deep "[INFO] Kept $_KEPT apps already in an equal or lower bucket"
 }
 
 unrestrict_manifest() {
@@ -518,7 +532,7 @@ start_screen_monitor() {
       fi
       log_deep "Unlocked - monitor re-armed"
     done
-  ) >/dev/null 2>&1 </dev/null &
+  ) &
   echo $! > "$MONITOR_PID_FILE"
   log_deep "[OK] Screen monitor started (PID $!)"
 }
@@ -530,7 +544,7 @@ stop_screen_monitor() {
 
 _stepdeep() {
   if ! dumpsys deviceidle force-idle deep 2>/dev/null; then
-    for _i in 1 2 3 4; do cmd deviceidle step deep 2>/dev/null; done
+    for _i in 1 2 3 4; do cmd deviceidle step deep >/dev/null 2>&1; done
   fi
 }
 
@@ -540,8 +554,8 @@ _jobsched_flex() {
   [ -n "$_sdk" ] && [ "$_sdk" -ge 33 ] 2>/dev/null || return 0
   cmd jobscheduler help 2>/dev/null | grep -q 'flex-policy' || return 0
   case "$1" in
-    freeze) cmd jobscheduler enable-flex-policy --option idle 2>/dev/null ;;
-    stock)  cmd jobscheduler reset-flex-policy 2>/dev/null ;;
+    freeze) cmd jobscheduler enable-flex-policy --option idle >/dev/null 2>&1 ;;
+    stock)  cmd jobscheduler reset-flex-policy >/dev/null 2>&1 ;;
   esac
   return 0
 }

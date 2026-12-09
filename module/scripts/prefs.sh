@@ -37,6 +37,29 @@ _pid_state() {
   [ -n "$_p" ] && kill -0 "$_p" 2>/dev/null && echo 1 || echo 0
 }
 
+set_delay() {
+  local _key="$1" _h="$2" _m="$3" _t
+  case "$_key" in
+    SOO_CONN_DELAY|SOO_RAM_CLEAN_DELAY) ;;
+    *) echo '{"status":"error","message":"unknown delay key"}'; return 1 ;;
+  esac
+  case "$_h" in ''|*[!0-9]*) echo '{"status":"error","message":"hours must be a whole number"}'; return 1 ;; esac
+  case "$_m" in ''|*[!0-9]*) echo '{"status":"error","message":"minutes must be a whole number"}'; return 1 ;; esac
+  if [ "${#_h}" -gt 3 ] || [ "${#_m}" -gt 5 ]; then
+    echo '{"status":"error","message":"value out of range"}'; return 1
+  fi
+  _t=$(( 10#$_h * 60 + 10#$_m ))
+  if [ "$_t" -lt 1 ] || [ "$_t" -gt 1440 ]; then
+    echo '{"status":"error","message":"delay must be between 1 minute and 24 hours"}'; return 1
+  fi
+  if grep -q "^$_key=" "$USER_PREFS" 2>/dev/null; then
+    sed -i "s|^$_key=.*|$_key=$_t|" "$USER_PREFS"
+  else
+    echo "$_key=$_t" >> "$USER_PREFS"
+  fi
+  echo "{\"status\":\"ok\",\"minutes\":$_t}"
+}
+
 apply_soo() {
   chmod +x "$MODDIR/scripts/screen_off_opt.sh" 2>/dev/null
   sh "$MODDIR/scripts/screen_off_opt.sh" start 2>/dev/null
@@ -78,7 +101,7 @@ remove_from_ram_wl() {
 }
 
 feature_state() {
-  printf '{"status":"ok","applied":%s,"kernel_tweaks":%s,"ram_optimizer":%s,"multitask_enabled":%s,"log_killing":%s,"kill_tracking":%s,"deep_doze":%s,"screen_off_opt":%s,"battery_saver":%s}\n' \
+  printf '{"status":"ok","applied":%s,"kernel_tweaks":%s,"ram_optimizer":%s,"multitask_enabled":%s,"log_killing":%s,"kill_tracking":%s,"deep_doze":%s,"screen_off_opt":%s,"battery_saver":%s,"gms_isolator":%s}\n' \
     "$(_file_state "$MODDIR/tmp/applied")" \
     "$(_file_state "$KERNEL_BACKUP")" \
     "$(_file_state "$RAM_BACKUP")" \
@@ -87,5 +110,6 @@ feature_state() {
     "$(_file_state "$MODDIR/backup/kill_tracking.txt")" \
     "$(_file_state "$MODDIR/backup/deep_doze_settings.txt")" \
     "$(_pid_state "$MODDIR/tmp/soo_monitor.pid")" \
-    "$(_file_state "$BSS_BACKUP")"
+    "$(_file_state "$BSS_BACKUP")" \
+    "$(_file_state "$MODDIR/backup/gms_isolator_base.txt")"
 }

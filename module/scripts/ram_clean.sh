@@ -36,6 +36,8 @@ _ram_clean_protected() {
     settings get secure default_input_method 2>/dev/null | cut -d/ -f1
     cmd telecom get-default-dialer 2>/dev/null
     settings get secure sms_default_application 2>/dev/null
+    cmd package resolve-activity --brief -a android.intent.action.MAIN \
+      -c android.intent.category.HOME 2>/dev/null | tail -1 | cut -d/ -f1
   } | tr -d '\r' | grep -E '^[A-Za-z][A-Za-z0-9_.]*$'
 }
 

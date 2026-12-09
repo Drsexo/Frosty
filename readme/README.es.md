@@ -22,18 +22,15 @@
 
 </div>
 
-<div align="center">
-<img src="images/es.png" width="600">
-</div>
-
 ## Resumen
 
-Frosty optimiza la duración de la batería congelando los servicios de GMS, aplicando mejoras de Doze en todo el sistema y automatizando el comportamiento al apagar la pantalla. Configura todo a través de la WebUI.
+Frosty optimiza la duración de la batería congelando y aislando GMS, aplicando mejoras de Doze en todo el sistema y automatizando el comportamiento al apagar la pantalla. Configura todo a través de la WebUI.
 
 ## Características
 
 - **Congelación de GMS**: Desactiva los servicios de GMS en 8 categorías.
-- **App Doze**: Elimina cualquier aplicación de la lista de exenciones de ahorro de energía de Doze de Android. GMS también se puede seleccionar aquí, reemplazando el antiguo interruptor dedicado de GMS Doze.
+- **Aislador de GMS**: Restringe solo las apps de Google, en tres niveles, mientras el dispositivo está bloqueado (Mínimo / Moderado / Máximo)
+- **App Doze**: Elimina cualquier aplicación de la lista de exención de ahorro de energía de Doze de Android. Elige apps, toca "Aplicar" y reinicia una vez. GMS también se puede seleccionar aquí.
 - **Deep Doze**: Restricciones en segundo plano para todas las apps mientras el dispositivo está bloqueado (Mínimo / Moderado / Máximo)
 - **Optimización con Pantalla Apagada**: Desactiva las conexiones seleccionadas (Wi-Fi, Bluetooth, datos, NFC, ubicación, sensores, modo de bajo consumo del panel) y ejecuta opcionalmente el limpiador de RAM tras un retraso configurable de bloqueo del dispositivo, restaura todo al desbloquear
 - **Deshabilitar Rastreo de Google**: Deshabilita los análisis de GMS, la telemetría Clearcut, los sondeos Phenotype y el rastreo de anuncios.
@@ -41,7 +38,8 @@ Frosty optimiza la duración de la batería congelando los servicios de GMS, apl
 - **Optimizador de RAM**: Autoajuste de ZRAM, umbrales LMK/LMKD/PSI, desactivación de reclaim OEM, parámetros de memoria VM (Moderado / Máximo), limpiador de RAM configurable.
 - **Props del Sistema**: Deshabilita las propiedades de depuración para ahorrar RAM y batería.
 - **Terminación de Registros**: Detiene los procesos de depuración y registro que consumen batería.
-- **Afinador de Ahorro de Batería**: Personaliza lo que hace el ahorro de batería incorporado en Android cuando está activo.
+- **Afinador de Ahorro de Batería**: Personaliza lo que hace el ahorro de batería incorporado en Android cuando está activo, incluida una opción para mantener la tasa de refresco máxima mientras está encendido.
+- **Ajustes predefinidos y apariencia**: Ajustes predefinidos Seguro / Moderado / Extremo / De fábrica, 19 paletas de colores, estilos de cristal, negro AMOLED.
 
 ## Instalación
 
@@ -57,18 +55,6 @@ Frosty optimiza la duración de la batería congelando los servicios de GMS, apl
 
 > [!NOTE]
 > En KernelSU/APatch, Frosty solicita una instalación en caliente. Si tu gestor lo soporta, actualiza la WebUI tras instalar en lugar de reiniciar. Reinicia si algo se ve extraño. Magisk siempre requiere reinicio.
-
-
-## Uso
-
-Abre la WebUI desde tu administrador root:
-
-- **Ajustes del Sistema**: Ajustes del kernel, props del sistema, desactivación de desenfoque, terminación de registros, deshabilitación de rastreo, optimizador y limpiador de RAM.
-- **Doze**: App Doze con selector de aplicaciones, Deep Doze con selector de nivel y editor de lista blanca.
-- **Optimización con Pantalla Apagada**: Interruptores por conexión, temporizadores de retraso, restaurar al desbloquear.
-- **Categorías de GMS**: Congela grupos individuales de servicios de GMS, o usa Activar todas / Desactivar todas para procesar en lote las que aún no están en el estado que quieres.
-- **Afinador de Ahorro de Batería**: Ajusta el comportamiento del ahorro de batería.
-- **Importar / Exportar**: Realiza copias de seguridad y restaura toda tu configuración.
 
 ## Categorías GMS
 
@@ -88,9 +74,23 @@ Abre la WebUI desde tu administrador root:
 | ⌚ **Dispositivos Vestibles** | Wear OS, Google Fit, seguimiento de estado físico |
 | 🎮 **Juegos** | Logros de Play Juegos, tablas de clasificación, partidas guardadas en la nube |
 
+## Aislador de GMS
+
+Restringe solo las apps de Google (Play Services, Play Store, Android Auto y otras). Todo se restaura al desbloquear.
+
+| Nivel | Qué hace |
+|-------|--------------|
+| **Mínimo** | Mantiene las apps auxiliares de Google en silencio todo el tiempo. El push y Play Store siguen funcionando. |
+| **Moderado** | También deja que las apps de Google duerman en segundo plano mientras el dispositivo lleva 5 minutos bloqueado. |
+| **Máximo** | También corta la red de Google mientras está bloqueado, así que el push espera hasta que desbloquees. Las apps que comparten identidad con Play Services también se cortan. |
+
 ## Niveles de Deep Doze
 
-Todos los niveles reescriben las constantes de Doze y activan la política flex-idle de JobScheduler en Android 13+ donde el sistema lo soporta. **Mínimo** es el nivel más suave: timeouts de Doze más cortos y el bucket de standby `frequent`, sin terminador de wakelocks, sin denegación de `WAKE_LOCK` y sin restricción de sensores. **Moderado** y **Máximo** ejecutan un terminador de wakelocks tras 5 minutos de bloqueo del dispositivo y fuerzan IDLE en ese punto; después de esos 5 minutos las apps pasan al bucket `rare` (Moderado) o `restricted` (Máximo), y desbloquear las restaura. Las restricciones siguen el estado de bloqueo, no el estado de la pantalla: consultar la hora o mirar la pantalla ambiente no reinicia nada, solo desbloquear lo hace. **Máximo** adicionalmente deniega `WAKE_LOCK` para apps restringidas, bloquea el acceso a sensores (incluyendo levantar para despertar) para todas las apps excepto el marcador predeterminado mientras el dispositivo está bloqueado y la pantalla está apagada (restaurado durante llamadas y cuando la pantalla se enciende), y termina wakelocks inmediatamente al aplicar.
+Todos los niveles reescriben las constantes de Doze y activan flex-idle de JobScheduler en Android 13+. Las restricciones siguen el estado de bloqueo, no el estado de la pantalla. Desbloquear restaura todos los cambios.
+
+- **Mínimo**: timeouts de Doze más cortos y el bucket de standby `frequent`.
+- **Moderado**: tras 5 minutos bloqueado, se ejecuta un terminador de wakelocks, se fuerza IDLE y las apps pasan al bucket `rare`.
+- **Máximo**: lo mismo con el bucket `restricted`. Además deniega `WAKE_LOCK` para apps restringidas, bloquea el acceso a sensores (incluido levantar para despertar) para todas las apps excepto el marcador predeterminado mientras está bloqueado con la pantalla apagada, y termina wakelocks inmediatamente al aplicar.
 
 ## Optimizador de RAM
 
@@ -98,14 +98,20 @@ Autoajusta la compresión ZRAM, los umbrales LMK / LMKD / PSI, los nodos de recl
 ## Preguntas Frecuentes
 
 **P: ¿Por qué se retrasan mis notificaciones?**  
-R: App Doze y Deep Doze restringen la actividad en segundo plano. Agrega tus aplicaciones de mensajería a la lista blanca de Deep Doze en la WebUI.
+R: App Doze y Deep Doze restringen la actividad en segundo plano. GMS/Firebase está en la lista blanca por defecto, por lo que el push sigue entregándose, pero las apps de mensajería de terceros aún hay que añadirlas a la lista blanca de Deep Doze en la WebUI. El Aislador de GMS en Moderado o Máximo también puede retrasar el push mientras el dispositivo está bloqueado.
 
 
 **P: ¿Qué pasa si deshabilito el módulo en el gestor en lugar de apagar las funciones?**  
 R: Frosty deja de funcionar en el próximo reinicio, pero las configuraciones que ya escribió (constantes de Doze, buckets de standby, app ops, ajustes del sistema) permanecen y sus monitores siguen funcionando hasta que reinicies. Apaga las funciones en la WebUI primero, luego deshabilita el módulo. Eliminar el módulo ejecuta la reversión de desinstalación de Frosty en el próximo reinicio.
 
 **P: ¿A dónde fue GMS Doze?**  
-R: Ahora es parte de App Doze. Abre el selector de App Doze y elige GMS; tiene el mismo efecto, pero con una interfaz unificada.
+R: Ahora es parte de App Doze. Abre el selector de App Doze y elige GMS.
+
+**P: ¿Funciona Frosty junto a Device Health Services / Batería adaptativa?**  
+R: Sí. No necesitas deshabilitar Device Health Services ni revocar su acceso de uso. Android no permite que los cambios predictivos anulen los buckets de standby establecidos desde root, así que no entran en conflicto.
+
+**P: ¿Necesita App Doze un metamódulo en KernelSU/APatch?**  
+R: Preferiblemente sí, para menos detecciones. Sin uno, Frosty monta con bind mounts sus overlays XML por sí mismo.
 
 **P: ¿Funciona esto sin los Servicios de Google Play?**  
 R: Los Ajustes del Kernel, los Props del Sistema, la Desactivación de Desenfoque, la Terminación de Registros, el Optimizador y Limpiador de RAM, y Deep Doze funcionan perfectamente. Las características de GMS requieren tener GMS instalado.
@@ -120,7 +126,8 @@ R: No. Todo está apagado de forma predeterminada. Habilita solo lo que necesite
 - **Azyrn** [DeepDoze Enforcer](https://github.com/Azyrn/DeepDoze-Enforcer)
 - **MoZoiD** [Script de desactivación de componentes de GMS](https://t.me/MoZoiDStack/137)
 - **s1m** [SaverTuner](https://codeberg.org/s1m/savertuner)
-- [xizt159](https://github.com/xizt159) por muchas contribuciones de calidad
+- **Rama-X2** [GMS Breaker Miyabi Core](https://github.com/Rama-X2/gms-breaker-miyabi-core), la inspiración del Aislador de GMS
+- [xizt158](https://github.com/xizt159) por muchas contribuciones de calidad
 
 ## Licencia
 

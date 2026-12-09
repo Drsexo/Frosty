@@ -28,12 +28,13 @@
 
 ## Overview
 
-Frosty optimizes battery life by freezing GMS services, applying system-wide doze enhancements, and automating screen-off behavior. Configure everything through the WebUI.
+Frosty optimizes battery life by freezing and isolating GMS, applying system-wide doze enhancements, and automating screen-off behavior. Configure everything through the WebUI.
 
 ## Features
 
 - **GMS Freezing**: Disable GMS services across 8 categories
-- **App Doze**: Remove any app from Android's Doze power-save exemption list. GMS is selectable here too, replacing the old dedicated GMS Doze toggle
+- **GMS Isolator**: Restrict Google apps only, in three levels, while the device is locked (Minimum / Moderate / Maximum)
+- **App Doze**: Remove any app from Android's Doze power-save exemption list. Pick apps, press Apply, reboot once. GMS is selectable here too
 - **Deep Doze**: Background restrictions for all apps while the device is locked (Minimum / Moderate / Maximum)
 - **Screen Off Optimization**: Disable selected connections (Wi-Fi, Bluetooth, data, NFC, location, sensors, panel low-power mode) and optionally run the RAM cleaner after the device has been locked for a configurable delay, restores on unlock
 - **Kill Google Tracking**: Disables GMS analytics, Clearcut telemetry, Phenotype polling, and ad tracking
@@ -42,6 +43,7 @@ Frosty optimizes battery life by freezing GMS services, applying system-wide doz
 - **System Props**: Disable debug properties to save RAM and battery
 - **Log Killing**: Stop battery-draining log and debug processes
 - **Battery Saver Tuner**: Customize what Android's built-in battery saver does when active, including an option to keep max refresh rate while it's on
+- **Presets & Appearance**: Safe / Moderate / Extreme / Stock presets, 19 color palettes, glass styles, AMOLED black.
 
 ## Installation
 
@@ -57,17 +59,6 @@ Frosty optimizes battery life by freezing GMS services, applying system-wide doz
 
 > [!NOTE]
 > On KernelSU/APatch, Frosty requests a hot install. If your manager supports it, refresh the WebUI after installing instead of rebooting. Reboot if anything looks off. Magisk always requires a reboot.
-
-## Usage
-
-Open the WebUI from your root manager:
-
-- **System Tweaks**: kernel tweaks, system props, blur disable, log killing, tracking block, RAM optimizer and cleaner
-- **Doze**: App Doze with app picker, Deep Doze with level selector and whitelist editor
-- **Screen Off Optimization**: per-connection toggles, delay timers, restore on unlock
-- **GMS Categories**: freeze individual GMS service groups, or use Enable all / Disable all to batch the ones not already in the state you want
-- **Battery Saver Tuner**: fine-tune battery saver behavior
-- **Import / Export**: back up and restore your full configuration
 
 ## GMS Categories
 
@@ -87,9 +78,23 @@ Open the WebUI from your root manager:
 | ⌚ **Wearables** | Wear OS, Google Fit, fitness tracking |
 | 🎮 **Games** | Play Games achievements, leaderboards, cloud saves |
 
+## GMS Isolator
+
+Limits Google apps only (Play Services, Play Store, Android Auto and other. Everything is restored on unlock.
+
+| Level | What it does |
+|-------|--------------|
+| **Minimum** | Keeps Google helper apps quiet all the time. Push and Play Store keep working. |
+| **Moderate** | Also lets Google apps sleep in the background while the device is locked for 5 minutes. |
+| **Maximum** | Also cuts Google's network while locked, so push waits until you unlock. Apps that share an identity with Play Services are cut too. |
+
 ## Deep Doze Levels
 
-All levels rewrite Doze constants and enable JobScheduler flex-idle on Android 13+ where the system supports it. **Minimum** is the gentlest tier: shorter Doze timeouts and the `frequent` standby bucket, with no wakelock killer, no `WAKE_LOCK` denial and no sensor restriction. **Moderate** and **Maximum** run a 5-min wakelock killer once the device has been locked that long and force IDLE at that point; after those 5 minutes apps move to the `rare` bucket (Moderate) or the `restricted` bucket (Maximum), and unlocking restores them. Restrictions follow lock state, not screen state: checking the time or glancing at ambient display doesn't reset anything, only unlocking does. **Maximum** additionally denies `WAKE_LOCK` for restricted apps, blocks sensor access (including lift-to-wake) for every app except the default dialer while the device is locked and the screen is off (restored during calls and whenever the screen turns on), and kills wakelocks immediately on apply.
+All levels rewrite Doze constants and enable JobScheduler flex-idle on Android 13+. Restrictions follow lock state not screen state. Unlocking restores every change.
+
+- **Minimum**: shorter Doze timeouts and the `frequent` standby bucket.
+- **Moderate**: after 5 minutes locked, a wakelock killer runs, IDLE is forced and apps move to the `rare` bucket.
+- **Maximum**: same with the `restricted` bucket. Also denies `WAKE_LOCK` for restricted apps, blocks sensor access (including lift-to-wake) for every app except the default dialer while locked with the screen off, and kills wakelocks immediately on apply.
 
 ## RAM Optimizer
 
@@ -98,13 +103,19 @@ Auto-tunes ZRAM compression, LMK / LMKD / PSI thresholds, OEM reclaim nodes, and
 ## FAQ
 
 **Q: Why are my notifications delayed?**  
-A: App Doze and Deep Doze restrict background activity. GMS/Firebase itself is whitelisted by default so push delivery stays intact, but third-party messaging apps still need to be added to the Deep Doze whitelist in the WebUI.
+A: App Doze and Deep Doze restrict background activity. GMS/Firebase itself is whitelisted by default so push delivery stays intact, but third-party messaging apps still need to be added to the Deep Doze whitelist in the WebUI. GMS Isolator at Moderate or Maximum can also delay push while the device is locked.
 
 **Q: What happens if I disable the module in the manager instead of turning features off?**  
 A: Frosty stops running at the next boot, but settings it already wrote (Doze constants, standby buckets, app ops, system settings) stay in place and its monitors keep running until you reboot. Turn the features off in the WebUI first, then disable the module. Removing the module runs Frosty's uninstall revert at the next boot.
 
 **Q: Where did GMS Doze go?**  
-A: It's now part of App Doze. Open the App Doze picker and select GMS, same effect, unified interface.
+A: It's now part of App Doze. Open the App Doze picker and select GMS.
+
+**Q: Does Frosty work alongside Device Health Services / Adaptive Battery?**  
+A: Yes. You don't need to disable Device Health Services or revoke its usage access. Android doesn't let predicted changes override standby buckets set from root, so the two don't fight.
+
+**Q: Does App Doze need a metamodule on KernelSU/APatch?**  
+A: Preferably yes for less detections. Without one, Frosty bind mounts its XML overlays itself.
 
 **Q: Does this work without Google Play Services?**  
 A: Kernel Tweaks, System Props, Blur Disable, Log Killing, RAM Optimizer and Cleaner, and Deep Doze all work. GMS features require GMS.
@@ -119,6 +130,7 @@ A: No. Everything is off by default. Enable only what you need.
 - **Azyrn** [DeepDoze Enforcer](https://github.com/Azyrn/DeepDoze-Enforcer)
 - **MoZoiD** [GMS Component Disable Script](https://t.me/MoZoiDStack/137)
 - **s1m** [SaverTuner](https://codeberg.org/s1m/savertuner)
+- **Rama-X2** [GMS Breaker Miyabi Core](https://github.com/Rama-X2/gms-breaker-miyabi-core) the inspiration for GMS Isolator
 - [xizt158](https://github.com/xizt159) for many quality contributions
 
 ## License

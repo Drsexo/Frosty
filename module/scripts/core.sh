@@ -44,29 +44,36 @@ _bool() { [ "$1" = "1" ] && echo "true" || echo "false"; }
 _PERSIST_BACKUP="$MODDIR/backup/persist_props.txt"
 
 _set_prop() {
-  if command -v resetprop >/dev/null 2>&1; then
-    resetprop "$1" "$2"
-    return $?
-  fi
   case "$1" in
-    ro.*) setprop "$1" "$2" 2>/dev/null; return 1 ;;
     persist.*)
       grep -q "^$1=" "$_PERSIST_BACKUP" 2>/dev/null || \
         printf '%s=%s\n' "$1" "$(getprop "$1")" >> "$_PERSIST_BACKUP"
       ;;
   esac
+  if command -v resetprop >/dev/null 2>&1; then
+    resetprop "$1" "$2"
+    return $?
+  fi
+  case "$1" in
+    ro.*) setprop "$1" "$2" >/dev/null 2>&1; return 1 ;;
+  esac
   setprop "$1" "$2" 2>/dev/null
 }
 
 _del_prop() {
-  if command -v resetprop >/dev/null 2>&1; then
-    resetprop --delete "$1" 2>/dev/null
-    return 0
+  local _orig="" _had=0
+  if grep -q "^$1=" "$_PERSIST_BACKUP" 2>/dev/null; then
+    _had=1
+    _orig=$(grep "^$1=" "$_PERSIST_BACKUP" | cut -d= -f2-)
+    grep -v "^$1=" "$_PERSIST_BACKUP" > "${_PERSIST_BACKUP}.tmp" 2>/dev/null
+    mv -f "${_PERSIST_BACKUP}.tmp" "$_PERSIST_BACKUP"
   fi
-  grep -q "^$1=" "$_PERSIST_BACKUP" 2>/dev/null || return 0
-  setprop "$1" "$(grep "^$1=" "$_PERSIST_BACKUP" | cut -d= -f2-)" 2>/dev/null
-  grep -v "^$1=" "$_PERSIST_BACKUP" > "${_PERSIST_BACKUP}.tmp" 2>/dev/null
-  mv -f "${_PERSIST_BACKUP}.tmp" "$_PERSIST_BACKUP"
+  if command -v resetprop >/dev/null 2>&1; then
+    if [ -n "$_orig" ]; then resetprop "$1" "$_orig"; else resetprop --delete "$1" 2>/dev/null; fi
+  elif [ "$_had" = "1" ]; then
+    setprop "$1" "$_orig" 2>/dev/null
+  fi
+  return 0
 }
 
 _devcfg_backup() {
@@ -92,6 +99,16 @@ _devcfg_restore() {
     grep -vF "${_ns}.${_key}=" "$DEVCFG_BACKUP" > "${DEVCFG_BACKUP}.tmp" 2>/dev/null
     mv -f "${DEVCFG_BACKUP}.tmp" "$DEVCFG_BACKUP" 2>/dev/null
   fi
+}
+
+_clamp_minutes() {
+  local _n="$1"
+  case "$_n" in ''|*[!0-9]*) echo "$2"; return ;; esac
+  [ "${#_n}" -gt 4 ] && { echo 1440; return; }
+  _n=$((10#$_n))
+  [ "$_n" -lt 1 ] && _n=1
+  [ "$_n" -gt 1440 ] && _n=1440
+  echo "$_n"
 }
 
 _valid_pkg() {

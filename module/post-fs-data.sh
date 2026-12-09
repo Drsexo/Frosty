@@ -15,8 +15,34 @@ _BAKDIR="$MODDIR/backup/overlays"
 _PENDING="$MODDIR/tmp/cad_boot_pending"
 _FAILS="$MODDIR/tmp/cad_boot_fail"
 _PFLOG="$MODDIR/logs/post_fs_data.log"
+
+_meta_dir() {
+  local _p
+  if [ -d /data/adb/metamodule ] && [ ! -f /data/adb/metamodule/disable ]; then
+    echo /data/adb/metamodule
+    return 0
+  fi
+  for _p in /data/adb/modules/*/module.prop; do
+    [ -f "$_p" ] || continue
+    grep -qE '^metamodule=(1|true)' "$_p" 2>/dev/null || continue
+    [ -f "${_p%/*}/disable" ] && continue
+    echo "${_p%/*}"
+    return 0
+  done
+  return 1
+}
+
+_meta_label() {
+  local _prop="$1/module.prop" _n _v
+  _n=$(grep -m1 '^name=' "$_prop" 2>/dev/null | cut -d= -f2- | tr -d '\r')
+  [ -n "$_n" ] || _n=$(grep -m1 '^id=' "$_prop" 2>/dev/null | cut -d= -f2- | tr -d '\r')
+  _v=$(grep -m1 '^version=' "$_prop" 2>/dev/null | cut -d= -f2- | tr -d '\r')
+  printf '%s' "${_n:-unknown}${_v:+ $_v}"
+}
+
 mkdir -p "$MODDIR/logs" "$MODDIR/tmp"
-echo "Frosty post-fs-data - $(date '+%Y-%m-%d %H:%M:%S')" > "$_PFLOG"
+read -r _up _x < /proc/uptime 2>/dev/null
+echo "Frosty post-fs-data (uptime ${_up:-?}s)" > "$_PFLOG"
 _FP=$(getprop ro.build.fingerprint 2>/dev/null)
 _stale=0
 [ -n "$_FP" ] && [ -f "$_STAMP" ] && [ "$(cat "$_STAMP" 2>/dev/null)" != "$_FP" ] && _stale=1
@@ -31,11 +57,14 @@ fi
 [ -f "$MODDIR/tmp/cad_xml_off" ] && _safe=1
 : > "$_PENDING"
 rm -f "$MODDIR/tmp/cad_session_built"
+_meta=$(_meta_dir)
+[ -n "$_meta" ] && echo "metamodule: $(_meta_label "$_meta")" >> "$_PFLOG"
 if [ -f "$_OVERLAYS" ]; then
   while IFS= read -r _src; do
     case "$_src" in '#'*|'') continue ;; esac
     _rel="${_src#$MODDIR/}"
     _bak="$_BAKDIR/$_rel"
+    rm -f "${_src}.tmp"
     if [ "$_stale" = "1" ]; then
       rm -f "$_src"
       echo "dropped (build changed): $_rel" >> "$_PFLOG"
@@ -46,8 +75,8 @@ if [ -f "$_OVERLAYS" ]; then
       echo "dropped (safe mode): $_rel" >> "$_PFLOG"
       continue
     fi
-    [ -s "$_src" ] || continue
-    grep -q '</' "$_src" 2>/dev/null || continue
+    [ -s "$_src" ] || { echo "skipped (missing or empty overlay): $_rel" >> "$_PFLOG"; continue; }
+    grep -q '</' "$_src" 2>/dev/null || { echo "skipped (no closing tag): $_rel" >> "$_PFLOG"; continue; }
     _dst="${_src#$MODDIR}"
     case "$_dst" in
       /product/*|/vendor/*|/odm/*|/system_ext/*|\
@@ -56,7 +85,7 @@ if [ -f "$_OVERLAYS" ]; then
       /my_reserve/*|/my_stock/*|/india/*) ;;
       *) [ ! -f "$_dst" ] && _dst="${_dst#/system}" ;;
     esac
-    [ ! -f "$_dst" ] && continue
+    [ ! -f "$_dst" ] && { echo "skipped (target not found): $_rel ($_dst)" >> "$_PFLOG"; continue; }
     if [ ! -f "$_bak" ]; then
       rm -f "$_src" "$_bak.sum"
       echo "dropped (no original backup): $_rel" >> "$_PFLOG"
@@ -74,6 +103,7 @@ if [ -f "$_OVERLAYS" ]; then
     fi
     _ctx=$(stat -c %C "$_dst" 2>/dev/null)
     [ -n "$_ctx" ] && chcon "$_ctx" "$_src" 2>/dev/null
+    [ -n "$_meta" ] && continue
     if mount --bind "$_src" "$_dst" 2>/dev/null; then
       echo "mounted: $_rel" >> "$_PFLOG"
     else
@@ -81,7 +111,8 @@ if [ -f "$_OVERLAYS" ]; then
     fi
   done < "$_OVERLAYS"
 fi
-unset _OVERLAYS _src _dst _ctx _BAKDIR _PENDING _FAILS _safe _n _rel _bak
+unset _OVERLAYS _src _dst _ctx _BAKDIR _PENDING _FAILS _safe _n _rel _bak _meta _up _x
+unset -f _meta_dir _meta_label
 
 _CAD_PATCHES="$MODDIR/config/doze_patches.txt"
 _UNWL_MANIFEST="$MODDIR/tmp/cad_unwl.txt"
@@ -117,7 +148,7 @@ if [ "$ENABLE_CUSTOM_APP_DOZE" = "1" ] && [ -f "$_CAD_PATCHES" ] && [ -f "$_DIXM
       sed -i "/<wl n=\"$_esc\"/d" "$_tmp" 2>/dev/null
     done
     unset _esc
-    sed -i '/<\/config>/d' "$_tmp"
+    sed -i -e 's|<config */>|<config>|' -e '/<\/config>/d' "$_tmp"
 
     {
       for _pkg in $_cad_pkgs; do

@@ -27,6 +27,8 @@ backup_settings() {
   [ -f "$MODDIR/config/doze_patches.txt" ] && patches_b64=$(base64 < "$MODDIR/config/doze_patches.txt" | tr -d '\n')
   local ram_wl_b64=""
   [ -f "$RAM_WL_FILE" ] && ram_wl_b64=$(base64 < "$RAM_WL_FILE" | tr -d '\n')
+  local gmsiso_b64=""
+  [ -f "$MODDIR/config/gms_isolator_exclude.txt" ] && gmsiso_b64=$(base64 < "$MODDIR/config/gms_isolator_exclude.txt" | tr -d '\n')
 
   cat > "$out" << ENDJSON
 {
@@ -45,6 +47,8 @@ backup_settings() {
     "ENABLE_DEEP_DOZE": ${ENABLE_DEEP_DOZE:-0},
     "DEEP_DOZE_LEVEL": "${DEEP_DOZE_LEVEL:-minimum}",
     "DEEP_DOZE_ALWAYS": ${DEEP_DOZE_ALWAYS:-0},
+    "ENABLE_GMS_ISOLATOR": ${ENABLE_GMS_ISOLATOR:-0},
+    "GMS_ISOLATOR_LEVEL": "${GMS_ISOLATOR_LEVEL:-minimum}",
     "RAM_OPT_LEVEL": "${RAM_OPT_LEVEL:-moderate}",
     "ENABLE_BATTERY_SAVER": ${ENABLE_BATTERY_SAVER:-0},
     "BSS_SOUNDTRIGGER_DISABLED": ${BSS_SOUNDTRIGGER_DISABLED:-0},
@@ -76,12 +80,12 @@ backup_settings() {
     "SOO_RAM_CLEAN_MODE": "${SOO_RAM_CLEAN_MODE:-off}",
     "SOO_RAM_CLEAN_DELAY": ${SOO_RAM_CLEAN_DELAY:-5},
     "SOO_KILL_SENSORS": ${SOO_KILL_SENSORS:-0},
-    "SOO_KILL_PANEL_LPM": ${SOO_KILL_PANEL_LPM:-0},
-    "WEBUI_THEME": "${WEBUI_THEME:-stock}"
+    "SOO_KILL_PANEL_LPM": ${SOO_KILL_PANEL_LPM:-0}
   },
   "whitelist_b64": "$wl_b64",
   "patches_b64": "$patches_b64",
-  "ram_wl_b64": "$ram_wl_b64"
+  "ram_wl_b64": "$ram_wl_b64",
+  "gmsiso_exclude_b64": "$gmsiso_b64"
 }
 ENDJSON
   echo "$out"
@@ -102,7 +106,7 @@ _pkg_lines() {
 
 restore_lists() {
   local file="$1" _pair _key _dst _data _clean
-  for _pair in whitelist_b64:doze_whitelist.txt patches_b64:doze_patches.txt ram_wl_b64:ram_clean_whitelist.txt; do
+  for _pair in whitelist_b64:doze_whitelist.txt patches_b64:doze_patches.txt ram_wl_b64:ram_clean_whitelist.txt gmsiso_exclude_b64:gms_isolator_exclude.txt; do
     _key="${_pair%%:*}"
     _dst="$MODDIR/config/${_pair#*:}"
     grep -q "\"$_key\"" "$file" || continue
@@ -145,6 +149,9 @@ restore_settings() {
   local dep_lvl=$(ps_ DEEP_DOZE_LEVEL)
   _valid_enum "$dep_lvl" minimum moderate maximum || dep_lvl="minimum"
   local dep_alw=$(pi DEEP_DOZE_ALWAYS);              [ -z "$dep_alw" ] && dep_alw=0
+  local gmi_ena=$(pi ENABLE_GMS_ISOLATOR);           [ -z "$gmi_ena" ] && gmi_ena=0
+  local gmi_lvl=$(ps_ GMS_ISOLATOR_LEVEL)
+  _valid_enum "$gmi_lvl" minimum moderate maximum || gmi_lvl="minimum"
   local bss_ena=$(pi ENABLE_BATTERY_SAVER);         [ -z "$bss_ena" ] && bss_ena=0
   local bss_snd=$(pi BSS_SOUNDTRIGGER_DISABLED);    [ -z "$bss_snd" ] && bss_snd=0
   local bss_fbu=$(pi BSS_FULLBACKUP_DEFERRED);      [ -z "$bss_fbu" ] && bss_fbu=0
@@ -180,12 +187,10 @@ restore_settings() {
   _valid_enum "$soo_rcm" off safe aggressive extreme || soo_rcm="off"
   local soo_rcd; soo_rcd=$(pi SOO_RAM_CLEAN_DELAY)
   [ -z "$soo_rcd" ] && { soo_rcd=$(pi SOO_CACHE_DELAY); [ -z "$soo_rcd" ] && soo_rcd=5; }
-  [ "${#soo_cdel}" -gt 3 ] && soo_cdel=120
-  [ "${#soo_rcd}" -gt 3 ] && soo_rcd=120
+  soo_cdel=$(_clamp_minutes "$soo_cdel" 5)
+  soo_rcd=$(_clamp_minutes "$soo_rcd" 5)
   local soo_sensors=$(pi SOO_KILL_SENSORS);          [ -z "$soo_sensors" ] && soo_sensors=0
   local soo_panel_lpm=$(pi SOO_KILL_PANEL_LPM);      [ -z "$soo_panel_lpm" ] && soo_panel_lpm=0
-  local wl_theme; wl_theme=$(ps_ WEBUI_THEME)
-  _valid_enum "$wl_theme" stock comic retro terminal handheld || wl_theme=""
 
   local legacy_gms_doze=$(pi ENABLE_GMS_DOZE)
   if [ "$legacy_gms_doze" = "1" ] && [ "$cad_ena" != "1" ]; then
@@ -218,6 +223,8 @@ ENABLE_KILL_TRACKING=$kil_tra
 ENABLE_DEEP_DOZE=$dep_doz
 DEEP_DOZE_LEVEL=$dep_lvl
 DEEP_DOZE_ALWAYS=$dep_alw
+ENABLE_GMS_ISOLATOR=$gmi_ena
+GMS_ISOLATOR_LEVEL=$gmi_lvl
 ENABLE_BATTERY_SAVER=$bss_ena
 BSS_SOUNDTRIGGER_DISABLED=$bss_snd
 BSS_FULLBACKUP_DEFERRED=$bss_fbu
@@ -250,11 +257,6 @@ SOO_RAM_CLEAN_DELAY=$soo_rcd
 SOO_KILL_SENSORS=$soo_sensors
 SOO_KILL_PANEL_LPM=$soo_panel_lpm
 ENDPREFS
-  if [ -n "$wl_theme" ]; then
-    echo "WEBUI_THEME=$wl_theme" >> "$MODDIR/config/user_prefs.tmp"
-  else
-    grep '^WEBUI_THEME=' "$MODDIR/config/user_prefs" >> "$MODDIR/config/user_prefs.tmp" 2>/dev/null
-  fi
   mv -f "$MODDIR/config/user_prefs.tmp" "$MODDIR/config/user_prefs"
   rm -f "$MODDIR/tmp/applied"
 

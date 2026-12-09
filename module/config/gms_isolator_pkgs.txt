@@ -1,0 +1,15 @@
+com.google.android.gms|core
+com.google.android.gsf|core
+com.android.vending|core
+com.google.android.gms.setup|aux
+com.google.android.feedback|aux
+com.google.android.partnersetup|aux
+com.google.android.onetimeinitializer|aux
+com.google.android.backuptransport|aux
+com.google.android.syncadapters.contacts|aux
+com.google.android.syncadapters.calendar|aux
+com.google.android.projection.gearhead|aux
+com.google.android.apps.gcs|aux
+com.google.android.gms.policy_sidecar|aux
+com.google.android.printservice.recommendation|aux
+com.google.android.gms.location.history|aux

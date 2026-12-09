@@ -37,7 +37,9 @@ log_boot "Boot initialized"
 . "$MODDIR/scripts/monitor_common.sh"
 _stop_monitor_daemon "$MODDIR/tmp/screen_monitor.pid" "$MODDIR/tmp/screen_monitor.lock" "$MODDIR/tmp/deep_doze_events.fifo"
 _stop_monitor_daemon "$MODDIR/tmp/soo_monitor.pid" "$MODDIR/tmp/soo_monitor.lock" "$MODDIR/tmp/soo_events.fifo"
+_stop_monitor_daemon "$MODDIR/tmp/gms_isolator_monitor.pid" "$MODDIR/tmp/gms_isolator_monitor.lock" "$MODDIR/tmp/gms_isolator_events.fifo"
 rm -f "$MODDIR/tmp/ram_clean.pid"
+rmdir "$MODDIR/tmp/gms_freeze.lock" 2>/dev/null
 
 [ -f "$MODDIR/tmp/soo_disabled" ] && sh "$MODDIR/scripts/screen_off_opt.sh" stop >/dev/null 2>&1
 rm -f "$MODDIR/tmp/applied"
@@ -148,6 +150,7 @@ fi
 
 if [ "$ENABLE_CUSTOM_APP_DOZE" = "1" ]; then
   log_boot "Applying App Doze..."
+  sh "$MODDIR/scripts/app_doze.sh" verify >/dev/null 2>&1
   if sh "$MODDIR/scripts/app_doze.sh" apply >/dev/null 2>&1; then
     log_boot "App Doze applied"
   else
@@ -166,6 +169,20 @@ if [ "$ENABLE_DEEP_DOZE" = "1" ]; then
   fi
 else
   log_boot "Deep Doze SKIPPED"
+fi
+
+if [ "$ENABLE_GMS_ISOLATOR" = "1" ]; then
+  log_boot "Applying GMS Isolator..."
+  if sh "$MODDIR/scripts/gms_isolator.sh" apply >/dev/null 2>&1; then
+    log_boot "GMS Isolator applied"
+  else
+    log_boot "[WARN] GMS Isolator failed"
+  fi
+elif [ -f "$MODDIR/tmp/gms_isolator_lock.txt" ] || [ -f "$MODDIR/backup/gms_isolator_base.txt" ]; then
+  sh "$MODDIR/scripts/gms_isolator.sh" stock >/dev/null 2>&1
+  log_boot "GMS Isolator reverted (feature is off)"
+else
+  log_boot "GMS Isolator SKIPPED"
 fi
 
 if [ "$ENABLE_BATTERY_SAVER" = "1" ]; then

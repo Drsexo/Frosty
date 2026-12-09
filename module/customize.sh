@@ -89,6 +89,7 @@ set_perm "$MODPATH/scripts/screen_off_opt.sh" 0 0 0755
 set_perm "$MODPATH/scripts/deep_doze.sh" 0 0 0755
 set_perm "$MODPATH/uninstall.sh" 0 0 0755
 set_perm "$MODPATH/scripts/app_doze.sh" 0 0 0755
+set_perm "$MODPATH/scripts/gms_isolator.sh" 0 0 0755
 mkdir -p "$MODPATH/config"
 mkdir -p "$MODPATH/logs"
 
@@ -361,6 +362,7 @@ stop_old_monitors() {
   [ -d "$_old/tmp" ] || return 0
   . "$MODPATH/scripts/monitor_common.sh"
   [ -f "$_old/scripts/screen_off_opt.sh" ] && sh "$_old/scripts/screen_off_opt.sh" stop >/dev/null 2>&1
+  [ -f "$_old/scripts/gms_isolator.sh" ] && sh "$_old/scripts/gms_isolator.sh" stock >/dev/null 2>&1
   _stop_monitor_daemon "$_old/tmp/screen_monitor.pid" "$_old/tmp/screen_monitor.lock" "$_old/tmp/deep_doze_events.fifo"
   dumpsys deviceidle unforce >/dev/null 2>&1
   _sensors_enable
@@ -399,6 +401,7 @@ EXISTING_PREFS="/data/adb/modules/$MODID/config/user_prefs"
 EXISTING_WHITELIST="/data/adb/modules/$MODID/config/doze_whitelist.txt"
 EXISTING_PATCHES="/data/adb/modules/$MODID/config/doze_patches.txt"
 EXISTING_RAM_WL="/data/adb/modules/$MODID/config/ram_clean_whitelist.txt"
+EXISTING_GMSISO_EXCL="/data/adb/modules/$MODID/config/gms_isolator_exclude.txt"
 USE_EXISTING=0
 
 if [ -f "$EXISTING_PREFS" ]; then
@@ -438,7 +441,7 @@ if [ "$USE_EXISTING" -eq 1 ]; then
     _legacy_gms_doze=1
     sed -i 's/^ENABLE_CUSTOM_APP_DOZE=.*/ENABLE_CUSTOM_APP_DOZE=1/' "$MODPATH/config/user_prefs"
   fi
-  sed -i '/^ENABLE_GMS_DOZE=/d' "$MODPATH/config/user_prefs"
+  sed -i '/^ENABLE_GMS_DOZE=/d;/^WEBUI_THEME=/d' "$MODPATH/config/user_prefs"
   if [ -f "$EXISTING_WHITELIST" ]; then
     cp -f "$EXISTING_WHITELIST" "$MODPATH/config/doze_whitelist.txt"
   fi
@@ -451,6 +454,9 @@ if [ "$USE_EXISTING" -eq 1 ]; then
   fi
   if [ -f "$EXISTING_RAM_WL" ]; then
     cp -f "$EXISTING_RAM_WL" "$MODPATH/config/ram_clean_whitelist.txt"
+  fi
+  if [ -f "$EXISTING_GMSISO_EXCL" ]; then
+    cp -f "$EXISTING_GMSISO_EXCL" "$MODPATH/config/gms_isolator_exclude.txt"
   fi
   . "$MODPATH/config/user_prefs"
   SYSPROP="$MODPATH/system.prop"

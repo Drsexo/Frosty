@@ -31,10 +31,13 @@ mkdir -p "$TEMP_DIR"
 [ -f "$MODDIR/tmp/deep_doze_lockcycle" ]  && cp -f "$MODDIR/tmp/deep_doze_lockcycle"  "$TEMP_DIR/"
 [ -f "$MODDIR/tmp/deep_doze_allow.txt" ] && cp -f "$MODDIR/tmp/deep_doze_allow.txt" "$TEMP_DIR/"
 [ -f "$MODDIR/config/doze_xml_overlays.txt" ] && cp -f "$MODDIR/config/doze_xml_overlays.txt" "$TEMP_DIR/"
+[ -f "$MODDIR/backup/gms_isolator_base.txt" ] && cp -f "$MODDIR/backup/gms_isolator_base.txt" "$TEMP_DIR/"
+[ -f "$MODDIR/tmp/gms_isolator_lock.txt" ] && cp -f "$MODDIR/tmp/gms_isolator_lock.txt" "$TEMP_DIR/"
 
 . "$MODDIR/scripts/monitor_common.sh"
 _stop_monitor_daemon "$MODDIR/tmp/screen_monitor.pid" "$MODDIR/tmp/screen_monitor.lock" "$MODDIR/tmp/deep_doze_events.fifo"
 _stop_monitor_daemon "$MODDIR/tmp/soo_monitor.pid" "$MODDIR/tmp/soo_monitor.lock" "$MODDIR/tmp/soo_events.fifo"
+_stop_monitor_daemon "$MODDIR/tmp/gms_isolator_monitor.pid" "$MODDIR/tmp/gms_isolator_monitor.lock" "$MODDIR/tmp/gms_isolator_events.fifo"
 
 cat > "/data/adb/frosty_uninstall_runner.sh" << 'UNINSTALL_EOF'
 #!/system/bin/sh
@@ -81,7 +84,7 @@ echo "Frosty uninstall - $(date)" > "$LOGFILE"
 
 sleep 10
 [ ! -d "$TEMP_DIR" ] && exit 1
-until [ -d "/sdcard/" ]; do sleep 1; done
+until [ "$(getprop sys.boot_completed)" = "1" ]; do sleep 2; done
 sleep 5
 
 # Revert resetprop
@@ -105,9 +108,16 @@ for prop in tombstoned.max_tombstone_count tombstoned.max_anr_count ro.lmk.debug
             persist.traced.enable sys.wifitracing.started persist.vendor.wifienhancelog; do
   _del_prop "$prop"
 done
-if [ -f "$TEMP_DIR/persist_props.txt" ] && ! command -v resetprop >/dev/null 2>&1; then
+if [ -f "$TEMP_DIR/persist_props.txt" ]; then
   while IFS= read -r _pl; do
-    [ -n "$_pl" ] && setprop "${_pl%%=*}" "${_pl#*=}" 2>/dev/null
+    [ -n "$_pl" ] || continue
+    if [ -n "${_pl#*=}" ]; then
+      _set_prop "${_pl%%=*}" "${_pl#*=}"
+    elif command -v resetprop >/dev/null 2>&1; then
+      resetprop --delete "${_pl%%=*}" 2>/dev/null
+    else
+      setprop "${_pl%%=*}" "" 2>/dev/null
+    fi
   done < "$TEMP_DIR/persist_props.txt"
 fi
 _bl_sdk=$(getprop ro.build.version.sdk 2>/dev/null)
@@ -434,6 +444,35 @@ elif [ -f "$GMS_LIST" ]; then
   done < "$GMS_LIST"
   log "Re-enabled $count services"
 fi
+
+for _ipt in iptables ip6tables; do
+  command -v "$_ipt" >/dev/null 2>&1 || continue
+  _n=0
+  while [ "$_n" -lt 5 ] && "$_ipt" -w -D OUTPUT -j FROSTY_GMSISO 2>/dev/null; do
+    _n=$((_n + 1))
+  done
+  "$_ipt" -w -F FROSTY_GMSISO 2>/dev/null
+  "$_ipt" -w -X FROSTY_GMSISO 2>/dev/null
+done
+for _f in "$TEMP_DIR/gms_isolator_lock.txt" "$TEMP_DIR/gms_isolator_base.txt"; do
+  [ -f "$_f" ] || continue
+  while IFS='|' read -r _k _u _p _key _orig _set; do
+    case "$_k" in
+      op)
+        _cur=$(appops get --user "$_u" "$_p" "$_key" 2>/dev/null | head -n 1 | sed -n 's/^[A-Z_]*: \([a-z_]*\).*/\1/p')
+        [ "$_cur" = "$_set" ] || continue
+        case "$_orig" in
+          allow|ignore|deny|foreground|errored) appops set --user "$_u" "$_p" "$_key" "$_orig" >/dev/null 2>&1 ;;
+          *) appops set --user "$_u" "$_p" "$_key" default >/dev/null 2>&1 ;;
+        esac
+        ;;
+      bucket)
+        am set-standby-bucket --user "$_u" "$_p" "${_orig:-active}" >/dev/null 2>&1
+        ;;
+    esac
+  done < "$_f"
+  log "GMS Isolator restored from $(basename "$_f")"
+done
 
 rm -f "$MODDIR/tmp/ram_clean.log" "$MODDIR/tmp/ram_clean.pid" "$MODDIR/tmp/ram_clean_status.json"
 log "UNINSTALL COMPLETE - reboot recommended"

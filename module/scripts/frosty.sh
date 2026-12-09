@@ -89,7 +89,7 @@ case "$cmd" in
       ram_clean_silent) ram_clean_silent "$1" ;;
     esac ;;
 
-  list_wl|add_wl|remove_wl|list_ram_wl|add_ram_wl|remove_ram_wl|apply_soo|revert_soo|feature_state)
+  list_wl|add_wl|remove_wl|list_ram_wl|add_ram_wl|remove_ram_wl|apply_soo|revert_soo|set_delay|feature_state)
     . "$SCRIPTS/prefs.sh"
     case "$cmd" in
       list_wl)       list_wl ;;
@@ -100,6 +100,7 @@ case "$cmd" in
       remove_ram_wl) remove_from_ram_wl "$1" ;;
       apply_soo)     apply_soo ;;
       revert_soo)    revert_soo ;;
+      set_delay)     set_delay "$1" "$2" "$3" ;;
       feature_state) feature_state ;;
     esac ;;
 

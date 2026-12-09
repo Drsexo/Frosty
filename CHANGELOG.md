@@ -1,6 +1,65 @@
 # Changelog
 ## I am not responsible for any unofficial or tampered versions of my module distributed outside this repository.
 
+## [4.7] - 2026-12-09
+### WebUI
+- New interface: Material 3 look with a modern design with smoother animations
+- New Liquid glass on the menu and choice lists, with Frosted and Off options for slower devices
+- New Appearance page in the menu: 19 color palettes, AMOLED black, an animations switch and the glass style
+- New presets: Safe, Moderate and Extreme, with a confirmation that lists every change
+- Stock preset turns everything off. Revert All and Force Reapply are gone: tap the status chip to apply when it says not applied, and imports apply automatically
+- Every switch and preset, Stock included, now checks the result and undoes itself if it did not apply, with the failing feature and reason in the toast and log
+- Deleting a backup or bug report now asks first and reports failures
+- Uses the new KernelSU package API (`ksu.pm`) for app names and lists, with the old API as fallback
+- Slow App Doze actions no longer freeze the page
+### Multitasking
+- Unsupported command error on Android 11 and older is now properly reported instead of a "Bad JSON" error, and logs when memory-factor is unavailable
+- The WebUI ignores stray script output before a result instead of failing
+- A failed apply no longer leaves Multitasking showing as enabled
+### Screen Off Optimization
+- Custom delay for connections and RAM clean with hours and minutes
+- The Bluetooth and call recheck now runs every 2 minutes instead of 1
+- Bluetooth is no longer kept on by a player that still reports playing when no Bluetooth audio device is connected
+- Bluetooth is no longer switched off while a Bluetooth audio device is connected. This caused earbuds to disconnect a few seconds after reconnecting
+- Connections are no longer switched off, and the RAM clean no longer starts, while the screen is on at the lock screen. This caused Bluetooth to turn off and back on right after waking the phone
+- The log now notes when the monitor resumes after the phone was asleep
+- The monitor now starts detached from the WebUI and logs an error if it exits right after start
+- Fixed the monitor freezing after the first unlock, which left Wi-Fi and data off
+- Connections now come back within 3 seconds of unlocking instead of up to 30
+- Without the event feed (Log Killing) checks run every 10 seconds instead of 5 once everything is applied
+- Mobile data state now follows the default data SIM instead of assuming SIM 1
+- Unsupported "Disable sensors" no longer retries and logs on every check
+### GMS Freezing
+- A stale lock from a killed run no longer delays boot by up to 2 minutes
+### GMS Isolator
+- New operation in the GMS tab: limits Google apps only, in three levels
+- Minimum tidies Google helper apps. Moderate lets Google sleep while the phone is locked. Maximum also cuts Google's network while locked, so push waits until you unlock
+- Choose which Google apps are isolated. Play Store is left out by default
+- Everything is undone on unlock, when switched off, at boot after an interrupted run and on uninstall. Other apps' background and wakelock settings are never touched
+### App Doze
+- Fixed valid XML overlays being rejected ("0 lines removed, ranges expect N") by rewriting the overlay builder
+- On KernelSU and APatch with a metamodule (NoMount, Hybrid Mount), overlays are now mounted by the metamodule instead of Frosty bind mounts. Magisk and setups without a metamodule are unchanged. With meta-overlayfs, XML overlays are skipped and the runtime protection still applies
+- The log confirms after boot whether each overlay is mounted
+- The app list now has an Apply button: one overlay rebuild per selection and one reboot instead of two
+- Opening the app list removes selected packages that are no longer installed. Removed names are kept in `backup/doze_patches.pruned.txt`
+- The XML scan is much faster (minutes down to seconds on some devices) and the apply log shows timing
+- Overlay builds no longer leave temporary files inside partition folders
+- Fixed an empty `deviceidle.xml` (`<config />`) turning into invalid XML at boot
+- Removed duplicate blocked-package checks
+### Deep Doze
+- Standby buckets are only lowered, never raised: apps already in an equal or lower bucket, such as ones set by Device Health Services, are left alone. GMS Isolator follows the same rule
+### RAM Optimizer
+- Settings added in newer versions are now backed up too, so Revert restores them after an update
+- Classic LMK now follows the same 4 GB or less cap as LMKD at Maximum
+### RAM Cleaner
+- Aggressive mode no longer force-stops a third-party default launcher
+### Props
+- Persist props changed through resetprop are now backed up and restored on revert and uninstall instead of deleted
+### Backup
+- Removed the leftover `WEBUI_THEME` setting from export, import and config
+### Uninstall
+- Waits for boot to finish before reverting, so GMS components and settings are restored reliably
+
 ## [4.6] - 2026-11-11
 ### App Doze
 - Fixed XML multi-tag overlay entries written as `<wl>com.pkg</wl>` not being stripped.

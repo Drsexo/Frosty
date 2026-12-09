@@ -83,26 +83,48 @@ _load_packages() {
   done
 }
 
-_valid_overlay() {
-  local _src="$1" _out="$2" _ranges="$3" _n_src _n_out _removed _bal
-  [ -s "$_out" ] && grep -q '</' "$_out" 2>/dev/null || return 1
-  _n_src=$(grep -c '' "$_src")
-  _n_out=$(grep -c '' "$_out")
-  _removed=$(printf '%s\n' "$_ranges" | awk -F'[,d]' 'NF>1 && $1!="" { if ($2=="") n+=1; else n+=$2-$1+1 } END { print n+0 }')
-  [ $((_n_src - _n_out)) -eq "$_removed" ] || return 1
-  [ "$(head -n1 "$_src")" = "$(head -n1 "$_out")" ] || return 1
-  [ "$(tail -n1 "$_src")" = "$(tail -n1 "$_out")" ] || return 1
-  if [ -n "$_ranges" ]; then
-    _bal=$(sed -n "$(printf '%s' "$_ranges" | sed 's/d$/p/' | tr '\n' ';')" "$_src" | awk '{ o+=gsub(/<[A-Za-z]/,"&"); s+=gsub(/\/>/,"&"); c+=gsub(/<\//,"&") } END { print o-s-c }')
-    [ "${_bal:-1}" -eq 0 ] || return 1
-    sed "$(printf '%s' "$_ranges" | tr '\n' ';')" "$_src" > "${_out}.chk"
-  else
-    cp "$_src" "${_out}.chk"
+_flush_unit() {
+  [ "$_un" -gt 0 ] || return 0
+  local _tc _sc _cc
+  if printf '%s' "$_uj" | grep -qE "$_grep"; then
+    _tc=$(printf '%s' "$_uj" | grep -oE '<[a-zA-Z]' | wc -l)
+    _sc=$(printf '%s' "$_uj" | grep -oE '/>' | wc -l)
+    _cc=$(printf '%s' "$_uj" | grep -oE '</' | wc -l)
+    if [ "$_tc" -gt 1 ]; then
+      log_app "[WARN] Skipped removal (multiple tags on one line): $_src:$_us"
+    elif [ $((_tc - _sc - _cc)) -ne 0 ]; then
+      log_app "[WARN] Skipped removal (unbalanced tags): $_src:$_us"
+    else
+      _removed=$((_removed + _un))
+      _ur=""
+    fi
   fi
-  cmp -s "${_out}.chk" "$_out"
-  _bal=$?
-  rm -f "${_out}.chk"
-  return $_bal
+  printf '%s' "$_ur" >> "$_out"
+  _uj=""
+  _ur=""
+  _un=0
+}
+
+_build_overlay() {
+  local _src="$1" _grep="$2" _out="$3" _line _t _uj="" _ur="" _un=0 _us=0 _removed=0 _lines=0
+  local _nl='
+'
+  : > "$_out"
+  while IFS= read -r _line || [ -n "$_line" ]; do
+    _lines=$((_lines + 1))
+    _t="${_line#"${_line%%[![:space:]]*}"}"
+    case "$_t" in
+      "<"[a-z]*|"</"[a-z]*) _flush_unit; _us=$_lines ;;
+    esac
+    _uj="$_uj $_line"
+    _ur="$_ur$_line$_nl"
+    _un=$((_un + 1))
+  done < "$_src"
+  _flush_unit
+  [ -s "$_out" ] && grep -q '</' "$_out" 2>/dev/null || { log_app "[WARN] overlay check: output is empty or has no closing tag"; return 1; }
+  [ "$(head -n1 "$_src")" = "$(head -n1 "$_out")" ] || { log_app "[WARN] overlay check: first line changed"; return 1; }
+  [ "$(tail -n1 "$_src")" = "$(tail -n1 "$_out")" ] || { log_app "[WARN] overlay check: last line changed"; return 1; }
+  log_app "[INFO] overlay $(basename "$_src"): $_lines lines, $_removed removed"
 }
 
 _load_packages_raw() {
@@ -163,51 +185,11 @@ _remove_overlays() {
   done
 }
 
-_unit_matches() {
-  local _text="$1" _grep="$2"
-  [ -n "$_text" ] && [ -n "$_grep" ] || return 1
-  printf '%s' "$_text" | grep -qE "$_grep" && return 0
-  return 1
-}
-
 _xml_has_any_pkg() {
   local _xml="$1" _grep="$2"
   [ -n "$_xml" ] && [ -n "$_grep" ] || return 1
   tr -d '\r' < "$_xml" | tr '\n' ' ' | grep -qE "$_grep" && return 0
   return 1
-}
-
-_build_strip_ranges() {
-  local _src="$1" _grep="$2" _line _buf="" _start=0 _lineno=0 _tagcount
-  while IFS= read -r _line || [ -n "$_line" ]; do
-    _lineno=$((_lineno + 1))
-    if printf '%s\n' "$_line" | grep -qE '^[[:space:]]*</?[a-z][a-zA-Z0-9_]*'; then
-      if [ -n "$_buf" ] && _unit_matches "$_buf" "$_grep"; then
-        _tagcount=$(printf '%s' "$_buf" | grep -oE '<[a-zA-Z]' | wc -l)
-        if [ "$_tagcount" -gt 1 ]; then
-          log_app "[WARN] Skipped removal (multiple tags on one line): $_src:$_start"
-        elif [ "$_start" -eq $((_lineno - 1)) ]; then
-          echo "${_start}d"
-        else
-          echo "${_start},$((_lineno - 1))d"
-        fi
-      fi
-      _buf="$_line"
-      _start=$_lineno
-    else
-      _buf="$_buf $_line"
-    fi
-  done < "$_src"
-  if [ -n "$_buf" ] && _unit_matches "$_buf" "$_grep"; then
-    _tagcount=$(printf '%s' "$_buf" | grep -oE '<[a-zA-Z]' | wc -l)
-    if [ "$_tagcount" -gt 1 ]; then
-      log_app "[WARN] Skipped removal (multiple tags on one line): $_src:$_start"
-    elif [ "$_start" -eq "$_lineno" ]; then
-      echo "${_start}d"
-    else
-      echo "${_start},${_lineno}d"
-    fi
-  fi
 }
 
 _overlays_stale() {
@@ -230,6 +212,90 @@ _backup_original() {
   [ -f "$_backup_file" ] && return 0
   mkdir -p "$(dirname "$_backup_file")"
   cp -af "$_real" "$_backup_file" 2>/dev/null
+}
+
+_meta_dir() {
+  local _p
+  if [ -d /data/adb/metamodule ] && [ ! -f /data/adb/metamodule/disable ]; then
+    echo /data/adb/metamodule
+    return 0
+  fi
+  for _p in /data/adb/modules/*/module.prop; do
+    [ -f "$_p" ] || continue
+    grep -qE '^metamodule=(1|true)' "$_p" 2>/dev/null || continue
+    [ -f "${_p%/*}/disable" ] && continue
+    echo "${_p%/*}"
+    return 0
+  done
+  return 1
+}
+
+_meta_label() {
+  local _prop="$1/module.prop" _n _v
+  _n=$(grep -m1 '^name=' "$_prop" 2>/dev/null | cut -d= -f2- | tr -d '\r')
+  [ -n "$_n" ] || _n=$(grep -m1 '^id=' "$_prop" 2>/dev/null | cut -d= -f2- | tr -d '\r')
+  _v=$(grep -m1 '^version=' "$_prop" 2>/dev/null | cut -d= -f2- | tr -d '\r')
+  printf '%s' "${_n:-unknown}${_v:+ $_v}"
+}
+
+_prefilter_setup() {
+  local _pf="$MODDIR/tmp/cad_pkgs_$$" _probe="$MODDIR/tmp/cad_probe_$$.xml"
+  rm -f "$MODDIR"/tmp/cad_pkgs_* "$MODDIR"/tmp/cad_probe_* "$MODDIR"/tmp/cad_ovl_*
+  printf '%s\n' $(_load_packages) > "$_pf"
+  [ -s "$_pf" ] || { rm -f "$_pf"; return 1; }
+  head -n1 "$_pf" > "$_probe"
+  if [ "$(printf '%s\n' "$_probe" | xargs grep -lF -f "$_pf" 2>/dev/null)" = "$_probe" ]; then
+    rm -f "$_probe"
+    printf '%s' "$_pf"
+    return 0
+  fi
+  rm -f "$_pf" "$_probe"
+  return 1
+}
+
+_known_names() {
+  local _f _out="|"
+  if [ -f "$OVERLAYS_FILE" ]; then
+    while IFS= read -r _f || [ -n "$_f" ]; do
+      case "$_f" in ''|'#'*) continue ;; esac
+      _out="$_out${_f##*/}|"
+    done < "$OVERLAYS_FILE"
+  fi
+  for _f in $(find "$BACKUP_DIR" -type f -name '*.xml' 2>/dev/null); do
+    _out="$_out${_f##*/}|"
+  done
+  printf '%s' "$_out"
+}
+
+_overlay_target() {
+  local _t="${1#$MODDIR}"
+  case "$_t" in
+    /product/*|/vendor/*|/odm/*|/system_ext/*|\
+    /my_product/*|/my_heytap/*|/my_region/*|/my_bigball/*|/my_carrier/*|\
+    /my_company/*|/my_engineering/*|/my_manifest/*|/my_preload/*|\
+    /my_reserve/*|/my_stock/*|/india/*) ;;
+    *) [ -f "$_t" ] || _t="${_t#/system}" ;;
+  esac
+  printf '%s' "$_t"
+}
+
+verify_overlays() {
+  local _meta _id _src _rel _dst _plog="$LOGDIR/post_fs_data.log"
+  _meta=$(_meta_dir) || return 0
+  [ -f "$OVERLAYS_FILE" ] || return 0
+  _id=$(_meta_label "$_meta")
+  while IFS= read -r _src || [ -n "$_src" ]; do
+    case "$_src" in ''|'#'*) continue ;; esac
+    [ -f "$_src" ] || continue
+    _rel="${_src#$MODDIR/}"
+    _dst=$(_overlay_target "$_src")
+    if [ -f "$_dst" ] && cmp -s "$_src" "$_dst"; then
+      echo "metamodule ${_id:-?}: mounted: $_rel" >> "$_plog"
+    else
+      echo "metamodule ${_id:-?}: NOT mounted: $_rel (target $_dst)" >> "$_plog"
+    fi
+  done < "$OVERLAYS_FILE"
+  return 0
 }
 
 _apply_xml_overlays() {
@@ -259,7 +325,22 @@ _apply_xml_overlays() {
     _remove_overlays
     return 0
   fi
-  local count=0 scanned=0 _seen=""
+
+  local _meta
+  _meta=$(_meta_dir)
+  if [ -n "$_meta" ] && [ -f "$_meta/modules.img" ]; then
+    log_app "[INFO] Active metamodule mounts from an install-time image: XML overlays skipped, runtime tiers only"
+    _remove_overlays
+    return 0
+  fi
+  local count=0 scanned=0 listed=0 _seen="" _pf _names="" _list _cand _mode=off
+  local _nl='
+'
+  _pf=$(_prefilter_setup)
+  if [ -n "$_pf" ]; then
+    _names=$(_known_names)
+    _mode=on
+  fi
   local _keep_tmp="$MODDIR/tmp/cad_keep_$$"
   mkdir -p "$MODDIR/tmp"
   : > "$_keep_tmp"
@@ -268,7 +349,17 @@ _apply_xml_overlays() {
     [ -d "$_base" ] || continue
     for _dir in "$_base/etc" "$_base/oplus" "$_base/oppo"; do
       [ -d "$_dir" ] || continue
-      for _xml in $(find "$_dir" -maxdepth 2 -type f -name "*.xml" 2>/dev/null); do
+      _list=$(find "$_dir" -maxdepth 2 -type f -name "*.xml" 2>/dev/null)
+      _cand=""
+      [ -n "$_pf" ] && [ -n "$_list" ] && _cand=$(printf '%s\n' "$_list" | xargs grep -lF -f "$_pf" 2>/dev/null)
+      for _xml in $_list; do
+        listed=$((listed + 1))
+        if [ -n "$_pf" ]; then
+          case "$_nl$_cand$_nl" in
+            *"$_nl$_xml$_nl"*) ;;
+            *) case "$_names" in *"|${_xml##*/}|"*) ;; *) continue ;; esac ;;
+          esac
+        fi
         local _real
         _real=$(readlink -f "$_xml" 2>/dev/null); [ -z "$_real" ] && _real="$_xml"
         case "$_seen" in *"|$_real|"*) continue ;; esac
@@ -306,15 +397,8 @@ _apply_xml_overlays() {
 
         local _dest="$MODDIR/$_rel"
         mkdir -p "$(dirname "$_dest")"
-        local _tmp="${_dest}.tmp"
-        local _ranges
-        _ranges=$(_build_strip_ranges "$_src_file" "$grep_pat")
-        if [ -n "$_ranges" ]; then
-          sed "$(printf '%s' "$_ranges" | tr '\n' ';')" "$_src_file" > "$_tmp" 2>/dev/null
-        else
-          cp -af "$_src_file" "$_tmp" 2>/dev/null
-        fi
-        if _valid_overlay "$_src_file" "$_tmp" "$_ranges"; then
+        local _tmp="$MODDIR/tmp/cad_ovl_$$"
+        if _build_overlay "$_src_file" "$grep_pat" "$_tmp"; then
           if [ ! -f "$_dest" ] || ! cmp -s "$_tmp" "$_dest"; then
             mv -f "$_tmp" "$_dest"
             count=$((count + 1))
@@ -330,6 +414,9 @@ _apply_xml_overlays() {
       done
     done
   done
+
+  [ -n "$_pf" ] && rm -f "$_pf"
+  log_app "[INFO] XML scan: $listed listed, $scanned examined, prefilter $_mode"
 
   if [ -f "$OVERLAYS_FILE" ]; then
     while IFS= read -r _old || [ -n "$_old" ]; do
@@ -470,24 +557,23 @@ apply() {
   for pkg in $pkgs; do log_app "  $pkg"; done
   log_app ""
 
+  local _t0 _t1 _t2
+  _t0=$(date +%s)
   log_app "Updating XML overlays..."
   _apply_xml_overlays
-  log_app "[OK] XML overlay step complete"
+  _t1=$(date +%s)
+  log_app "[OK] XML overlay step complete ($((_t1 - _t0))s)"
   log_app ""
 
-  local count=0 skip=0
+  local count=0
   for pkg in $pkgs; do
-    if _is_blocked "$pkg"; then
-      log_app "[SKIP] $pkg - blocked package"
-      skip=$((skip + 1))
-      continue
-    fi
     _apply_pkg "$pkg"
     count=$((count + 1))
   done
+  _t2=$(date +%s)
 
   log_app ""
-  log_app "Summary: $count optimized, $skip skipped"
+  log_app "Summary: $count optimized (packages $((_t2 - _t1))s, total $((_t2 - _t0))s)"
 }
 
 _restore_pkg() {
@@ -530,7 +616,6 @@ revert() {
 
   local count=0
   for pkg in $pkgs; do
-    _is_blocked "$pkg" && continue
     _restore_pkg "$pkg"
     log_app "[OK] Restored: $pkg"
     count=$((count + 1))
@@ -592,6 +677,94 @@ remove_pkg() {
   echo '{"status":"ok"}'
 }
 
+_has_data() {
+  local _d
+  for _d in /data/user/*/"$1" /data/user_de/*/"$1" /data/app/*/"$1"-* /data/app/"$1"-*; do
+    [ -e "$_d" ] && return 0
+  done
+  return 1
+}
+
+prune_stale() {
+  _PRUNED=0
+  [ -f "$PATCHES_FILE" ] || return 0
+  [ -s "$INSTALLED_FILE" ] || return 0
+  local _all="$MODDIR/tmp/cad_all_pkgs" _tmp="${PATCHES_FILE}.tmp" _u _p _line _k _stale="" _n=0 _orig _new
+  : > "$_all"
+  for _u in $(_get_user_ids); do
+    pm list packages -u --user "$_u" 2>/dev/null | sed -n 's/^package://p' | tr -d '\r' >> "$_all"
+  done
+  cat "$INSTALLED_FILE" >> "$_all"
+  if ! grep -qxF android "$_all"; then
+    rm -f "$_all"
+    return 0
+  fi
+  _load_packages_raw > "$_all.pk"
+  while IFS= read -r _p || [ -n "$_p" ]; do
+    [ "$_p" = "$GMS_PKG" ] && continue
+    _valid_pkg "$_p" || continue
+    grep -qxF "$_p" "$_all" && continue
+    _has_data "$_p" && continue
+    _stale="$_stale $_p"
+  done < "$_all.pk"
+  rm -f "$_all" "$_all.pk"
+  [ -n "$_stale" ] || return 0
+  _orig=$(grep -c '' "$PATCHES_FILE")
+  : > "$_tmp"
+  while IFS= read -r _line || [ -n "$_line" ]; do
+    _k="${_line%%#*}"
+    _k="${_k#"${_k%%[![:space:]]*}"}"
+    _k="${_k%"${_k##*[![:space:]]}"}"
+    case " $_stale " in
+      *" $_k "*) [ -n "$_k" ] && { _n=$((_n + 1)); continue; } ;;
+    esac
+    printf '%s\n' "$_line" >> "$_tmp"
+  done < "$PATCHES_FILE"
+  _new=$(grep -c '' "$_tmp")
+  if [ $((_orig - _new)) -ne "$_n" ]; then
+    rm -f "$_tmp"
+    log_app "[WARN] Stale package cleanup aborted: list size mismatch"
+    return 0
+  fi
+  mkdir -p "$MODDIR/backup"
+  printf '%s\n' $_stale >> "$MODDIR/backup/doze_patches.pruned.txt"
+  mv -f "$_tmp" "$PATCHES_FILE"
+  for _p in $_stale; do
+    log_app "[OK] Removed stale package (not installed): $_p"
+  done
+  _PRUNED=$_n
+}
+
+prune_cmd() {
+  _refresh_installed
+  prune_stale
+  printf '{"status":"ok","removed":%s}\n' "${_PRUNED:-0}"
+}
+
+sync_pkgs() {
+  local _t _pkg _added=0 _removed=0 _before _after _reboot=0 _pending=0
+  local _flag="$MODDIR/tmp/cad_needs_reboot"
+  for _t in "$@"; do
+    _pkg="${_t#?}"
+    _valid_pkg "$_pkg" || continue
+    case "$_t" in
+      +*) add_pkg "$_pkg" >/dev/null; _added=$((_added + 1)) ;;
+      -*) remove_pkg "$_pkg" >/dev/null; _removed=$((_removed + 1)) ;;
+    esac
+  done
+  if [ "$ENABLE_CUSTOM_APP_DOZE" = "1" ]; then
+    [ -f "$_flag" ] && _pending=1
+    _before=$(sort "$OVERLAYS_FILE" 2>/dev/null)
+    _refresh_installed
+    _apply_xml_overlays
+    _after=$(sort "$OVERLAYS_FILE" 2>/dev/null)
+    [ "$_pending" = "1" ] && : > "$_flag"
+    if [ -f "$_flag" ] || [ "$_before" != "$_after" ]; then _reboot=1; fi
+  fi
+  log_app "[OK] Selection applied: $_added added, $_removed removed"
+  printf '{"status":"ok","added":%s,"removed":%s,"reboot":%s}\n' "$_added" "$_removed" "$_reboot"
+}
+
 case "$1" in
   apply)   apply ;;
   revert)  revert ;;
@@ -599,6 +772,9 @@ case "$1" in
   list)    list_pkgs ;;
   add)     add_pkg "$2" ;;
   remove)  remove_pkg "$2" ;;
-  *) echo "Usage: $0 {apply|revert|scan|list|add|remove}"; exit 1 ;;
+  verify)  verify_overlays ;;
+  sync)    shift; sync_pkgs "$@" ;;
+  prune)   prune_cmd ;;
+  *) echo "Usage: $0 {apply|revert|scan|list|add|remove|verify|sync|prune}"; exit 1 ;;
 esac
 exit $?
